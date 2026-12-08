@@ -1,4 +1,4 @@
-# 要抓股價的美股代號，一行一個（富途牛牛 https://www.futunn.com/hk/stock/代號-US）
+# 要自動更新股價的美股代號，一行一個
 NVDA
 TSLA
 AMD
