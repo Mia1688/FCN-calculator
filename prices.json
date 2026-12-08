@@ -1,0 +1,26 @@
+{
+ "updated": "2026/12/08 19:50",
+ "source": "futunn.com",
+ "prices": {
+  "NVDA": {
+   "price": 130.87,
+   "change": ""
+  },
+  "TSLA": {
+   "price": 368.12,
+   "change": ""
+  },
+  "AMD": {
+   "price": 428.69,
+   "change": ""
+  },
+  "AAPL": {
+   "price": 349.46,
+   "change": ""
+  },
+  "TSM": {
+   "price": 340.8,
+   "change": ""
+  }
+ }
+}
