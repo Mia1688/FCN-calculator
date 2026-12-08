@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FCN 試算監控</title>
+<meta name="theme-color" content="#4fb3e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FCN試算">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 營業員給客戶看的試算工具
+   IDEA 券商的 term sheet + 每日觀察單
+   PICTURE 到期報酬曲線（最差標的表現 vs 總報酬），標出 KI/履約價與目前位置
+   COLOUR sky #4fb3e8 band, white, ink #10223a, orange #ff7a1a for 風險點
+   TYPE Outfit 600 + Inter / Noto Sans TC
+   LAYOUT 上方色帶放結論數字；下方左輸入右圖表；手機依序堆疊 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef8);--mute:light-dark(#5a6b80,#93a4b8);--sky:light-dark(#4fb3e8,#1d5f8a);--skyink:light-dark(#0b2238,#ffffff);--line:light-dark(#dbe3ec,#22354b);--panel:light-dark(#f4f8fc,#102236);--org:#ff7a1a;--grn:light-dark(#1a8a4a,#4fd08a);--red:light-dark(#d23a1e,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sky);color:var(--skyink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2rem)}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Outfit,"Noto Sans TC",sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:600 22px/1.2 Outfit,"Noto Sans TC",sans-serif;margin:0 0 12px}
+.sub{margin:0 0 20px;opacity:.85;max-width:62ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px}
+.kpi{background:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.2));border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font:600 clamp(22px,2.6vw,30px)/1.1 Outfit,sans-serif;white-space:nowrap}
+.kpi span{font-size:13px}
+.kpi.warn b{color:#b8470a}
+:root[data-theme=dark] .kpi.warn b{color:var(--org)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .kpi.warn b{color:var(--org)}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,select{font:16px Inter,"Noto Sans TC",sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input:focus,select:focus{outline:2px solid var(--sky);outline-offset:1px}
+.fig{position:relative;height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font-size:13px;fill:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+td input{padding:6px 8px;font-size:15px;min-width:5.5em}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.ok{background:color-mix(in srgb,var(--grn) 15%,transparent);color:var(--grn)}
+.ko{background:color-mix(in srgb,var(--sky) 25%,transparent);color:var(--ink)}
+.ki{background:color-mix(in srgb,var(--org) 20%,transparent);color:var(--red)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg button{font:500 14px Inter,"Noto Sans TC",sans-serif;padding:8px 12px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.rows div b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rows .tot{border-bottom:0;font-weight:600;font-size:17px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.neg{color:var(--red)}.pos{color:var(--grn)}
+.btnline{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btnline button{font:500 14px Inter,"Noto Sans TC",sans-serif;padding:8px 12px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+details{margin-top:12px}summary{cursor:pointer;font-weight:500}
+.foot{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.fig{height:280px}}
+</style>
+
+</head>
+<body>
+<section class="band top"><div class="wrap">
+<h1 id="headline">FCN 試算與監控</h1>
+<p class="sub" id="subline">輸入條件與連結標的價格，即時看出場機率位置、現金流與稅後報酬。</p>
+<div class="kpis">
+<div class="kpi"><span>最差標的表現</span><b id="k-worst">–</b></div>
+<div class="kpi" id="k-kowrap"><span>距 KO 還需</span><b id="k-ko">–</b></div>
+<div class="kpi warn"><span>距 KI 緩衝</span><b id="k-ki">–</b></div>
+<div class="kpi"><span>情境稅後淨損益</span><b id="k-net">–</b></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap grid">
+<div>
+<div class="panel">
+<h2>商品條件</h2>
+<div class="form">
+<label>客戶 / 商品代號<input id="name" value="王先生｜FCN-2412A"></label>
+<label>幣別<select id="ccy"><option>USD</option><option>TWD</option><option>EUR</option><option>JPY</option></select></label>
+<label>名目本金<input id="N" type="number" value="200000" step="10000"></label>
+<label>年化配息率 %<input id="cpn" type="number" value="14" step="0.5"></label>
+<label>天期（月）<input id="T" type="number" value="6" min="1" max="36"></label>
+<label>配息頻率<select id="freq"><option value="1">每月</option><option value="3">每季</option></select></label>
+<label>履約價 Strike %<input id="K" type="number" value="80" step="1"></label>
+<label>提前出場 KO %<input id="KO" type="number" value="100" step="1"></label>
+<label>下限價 KI %<input id="KI" type="number" value="60" step="1"></label>
+<label>KI 觀察<select id="kitype"><option value="EKI">到期觀察 EKI</option><option value="AKI">每日觀察 AKI</option></select></label>
+<label>KO 閉鎖期（月）<input id="NC" type="number" value="1" min="0"></label>
+<label>手續費 / 通路費<input id="fee" type="number" value="0" step="100"></label>
+</div>
+</div>
+
+<div class="panel" style="margin-top:20px">
+<h2>連結標的（Worst-of）</h2>
+<div class="scroll"><table>
+<thead><tr><th>標的</th><th>期初價</th><th>現價</th><th>表現</th><th>狀態</th></tr></thead>
+<tbody id="ul"></tbody>
+</table></div>
+<div class="btnline"><button id="add">＋ 新增標的</button><button id="del">− 移除最後一檔</button><button id="reset">重設範例</button></div>
+<label style="margin-top:10px;flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="kihit" style="width:auto"> AKI：存續期間曾觸及 KI</label>
+<p class="note">價格為範例數字，請改成實際期初價與最新收盤價。</p>
+</div>
+</div>
+
+<div>
+<div class="panel">
+<h2 id="charttitle">到期報酬曲線</h2>
+<div class="fig" id="fig"><svg id="chart"></svg></div>
+<p class="note">假設未提前出場、持有至到期。橫軸為最差標的到期表現，縱軸為含配息的總報酬（稅前）。</p>
+</div>
+
+<div class="panel" style="margin-top:20px">
+<h2>情境試算</h2>
+<div class="seg" id="seg">
+<button data-s="ko" aria-pressed="true">提前出場</button>
+<button data-s="full" aria-pressed="false">到期領回本金</button>
+<button data-s="stock" aria-pressed="false">到期接股</button>
+</div>
+<div class="form" style="margin-bottom:10px">
+<label id="lab-m">第幾個月出場<input id="m" type="number" value="2" min="1"></label>
+<label id="lab-p">最差標的到期表現 %<input id="p" type="number" value="55" step="1"></label>
+</div>
+<div class="rows" id="cash"></div>
+</div>
+
+<div class="panel" style="margin-top:20px">
+<h2>稅務試算</h2>
+<div class="form">
+<label style="grid-column:1/-1">商品來源 / 客戶身分<select id="taxmode">
+<option value="dom10">境內結構型商品｜境內居住個人（分離課稅 10%）</option>
+<option value="dom15">境內結構型商品｜非居住者（扣繳 15%）</option>
+<option value="off">境外 FCN（複委託 / 海外帳戶）｜最低稅負制</option>
+<option value="obu">OBU｜非居住者</option>
+</select></label>
+<label id="lab-fx">匯率（兌新台幣）<input id="fx" type="number" value="32" step="0.1"></label>
+<label id="lab-oth">全戶其他海外所得 TWD<input id="oth" type="number" value="0" step="100000"></label>
+<label id="lab-net">綜合所得淨額 TWD<input id="nti" type="number" value="3000000" step="100000"></label>
+<label id="lab-gen">一般綜所稅額 TWD<input id="gtax" type="number" value="300000" step="10000"></label>
+</div>
+<div class="rows" id="tax" style="margin-top:10px"></div>
+<details><summary>稅制說明</summary>
+<p class="note">境內：個人與證券商或銀行從事結構型商品交易之所得，於到期或提前解約時以收入減除成本及必要費用計算，居住者扣繳 10% 分離課稅、非居住者 15%，不併入綜所稅。</p>
+<p class="note">境外：屬海外所得。全戶海外所得全年合計達 100 萬元時，須全數計入基本所得額；基本所得額超過 750 萬元部分按 20% 計算基本稅額，再與一般所得稅額比較，差額才需補繳。海外財產交易損失只能在同一年度、同類所得內扣除，不能遞延。</p>
+<p class="note">接股情境：本頁以到期日股價市值估算結算金額。股票實際出售時另有交易所得與匯兌損益問題，750 萬額度每年可能調整，正式申報請以國稅局公告與會計師意見為準。</p>
+</details>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap foot">
+試算結果為說明用途，配息以 30/360 概算，未計入發行機構信用風險、提前出場日差異與股票交割費用；實際條件以產品說明書為準。
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SAMPLE=[["NVDA",182.5,171.3],["TSLA",410,352.8],["AMD",215,198.4]];
+let ul=SAMPLE.map(r=>r.slice());
+let scen="ko";
+const num=id=>parseFloat($(id).value)||0;
+const fmt=(v,d=0)=>v.toLocaleString("zh-TW",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function renderUL(){
+ $("ul").innerHTML=ul.map((r,i)=>`<tr><td><input data-i="${i}" data-c="0" value="${esc(r[0])}"></td><td><input type="number" data-i="${i}" data-c="1" value="${r[1]}"></td><td><input type="number" data-i="${i}" data-c="2" value="${r[2]}"></td><td id="pf${i}"></td><td id="st${i}"></td></tr>`).join("");
+}
+$("ul").addEventListener("input",e=>{const t=e.target;if(!t.dataset.c)return;const c=+t.dataset.c;ul[+t.dataset.i][c]=c?parseFloat(t.value)||0:t.value;calc()});
+$("add").onclick=()=>{ul.push(["新標的",100,100]);renderUL();calc()};
+$("del").onclick=()=>{if(ul.length>1){ul.pop();renderUL();calc()}};
+$("reset").onclick=()=>{ul=SAMPLE.map(r=>r.slice());renderUL();calc()};
+$("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;scen=b.dataset.s;[...$("seg").children].forEach(x=>x.setAttribute("aria-pressed",x===b));calc()});
+document.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",calc));
+
+let S={};
+function calc(){
+ const N=num("N"),c=num("cpn")/100,T=Math.max(1,num("T")),f=+$("freq").value,K=num("K"),KO=num("KO"),KI=num("KI"),NC=num("NC"),fee=num("fee"),ccy=$("ccy").value;
+ const kitype=$("kitype").value;
+ $("kihit").parentElement.hidden=kitype!=="AKI";
+ // underlyings
+ let worst=Infinity,wi=0;
+ ul.forEach((r,i)=>{const p=r[1]>0?r[2]/r[1]*100:0;if(p<worst){worst=p;wi=i}
+  const pf=$("pf"+i),st=$("st"+i);if(!pf)return;
+  pf.textContent=fmt(p,1)+"%";pf.className=p>=100?"pos":p<K?"neg":"";
+  st.innerHTML=p>=KO?'<span class="tag ko">高於 KO</span>':p<KI?'<span class="tag ki">低於 KI</span>':p<K?'<span class="tag ki">低於履約價</span>':'<span class="tag ok">安全區</span>';
+ });
+ if(!isFinite(worst))worst=0;
+ const wname=ul[wi]?ul[wi][0]:"";
+ $("k-worst").textContent=fmt(worst,1)+"%";
+ const toKO=KO-worst;
+ $("k-ko").textContent=toKO<=0?"已達標":"+"+fmt(toKO,1)+"%";
+ $("k-ki").textContent=fmt(worst-KI,1)+"%";
+ // cash flows
+ const per=N*c*f/12, periods=Math.floor(T/f);
+ const lm=$("lab-m"),lp=$("lab-p");
+ lm.hidden=scen!=="ko";lp.hidden=scen!=="stock";
+ let m=Math.min(Math.max(num("m"),Math.max(NC,1)),T);
+ let coupons,redeem,shares=0,rows=[],desc;
+ if(scen==="ko"){const n=Math.max(1,Math.floor(m/f));coupons=per*n;redeem=N;desc=`第 ${m} 個月觀察日所有標的 ≥ KO ${KO}%，提前出場`;
+  rows=[["已領配息（"+n+" 期）",coupons],["返還本金",N]];}
+ else if(scen==="full"){coupons=per*periods;redeem=N;desc="到期最差標的 ≥ 履約價（或未觸 KI），領回 100% 本金";
+  rows=[["配息（"+periods+" 期）",coupons],["返還本金",N]];}
+ else{const p=num("p");coupons=per*periods;
+  const hitKI=kitype==="EKI"?p<KI:($("kihit").checked||p<KI);
+  if(hitKI&&p<K){const ip=ul[wi]?ul[wi][1]:1;shares=N/(ip*K/100);redeem=N*(p/K);desc=`觸及 KI 且到期低於履約價，以履約價 ${fmt(ip*K/100,2)} 承接 ${esc(wname)}`;
+   rows=[["配息（"+periods+" 期）",coupons],["承接股數",null,fmt(shares,2)+" 股"],["股票到期市值",redeem]];}
+  else{redeem=N;desc=kitype==="EKI"?"到期表現高於 KI，仍領回本金":"未觸 KI 或到期高於履約價，領回本金";rows=[["配息（"+periods+" 期）",coupons],["返還本金",N]];}
+ }
+ const gross=coupons+redeem-N-fee;
+ S={N,ccy,coupons,redeem,gross,fee,scen};
+ $("cash").innerHTML=`<p class="note" style="margin:0 0 6px">${desc}</p>`+rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]===null?r[2]:ccy+" "+fmt(r[1],2)}</b></div>`).join("")+(fee?`<div><span>手續費</span><b>−${ccy} ${fmt(fee,2)}</b></div>`:"")+`<div class="tot"><span>稅前損益</span><b class="${gross<0?"neg":"pos"}">${ccy} ${fmt(gross,2)}（${fmt(gross/N*100,2)}%）</b></div>`;
+ const net=tax();
+ $("k-net").textContent=(net<0?"−":"")+ccy+" "+fmt(Math.abs(net),0);
+ $("headline").textContent=($("name").value||"FCN")+" 試算";
+ $("subline").textContent=`最差標的為 ${wname}，目前 ${fmt(worst,1)}%；${toKO<=0?"已高於 KO，下個觀察日可望提前出場。":"需再上漲 "+fmt(toKO/ (worst||1)*100,1)+"% 才會出場。"}${worst<KI?"已跌破 KI，到期接股風險高。":""}`;
+ draw(worst,{c,T,K,KI});
+}
+
+function tax(){
+ const mode=$("taxmode").value,{N,ccy,coupons,redeem,gross,fee}=S;
+ const off=mode==="off";
+ ["lab-oth","lab-net","lab-gen"].forEach(id=>$(id).hidden=!off);
+ $("lab-fx").hidden=ccy==="TWD";
+ const fx=ccy==="TWD"?1:num("fx");
+ let t=0,rows=[];
+ if(mode==="dom10"||mode==="dom15"){const r=mode==="dom10"?.10:.15;const base=Math.max(0,gross);t=base*r;
+  rows=[["所得額（收入−成本−費用）",ccy+" "+fmt(base,2)],["扣繳率",r*100+"%"+(mode==="dom10"?"（分離課稅，不併綜所）":"")],["應扣稅款",ccy+" "+fmt(t,2)]];
+  if(gross<0)rows.push(["說明","整體交易完結為虧損，無所得可扣繳"]);}
+ else if(mode==="obu"){rows=[["OBU 非居住者","銀行毋須扣繳，依居住地國稅法自行處理"]];}
+ else{const ovs=Math.max(0,gross)*fx, oth=num("oth"), tot=ovs+oth, inc=tot>=1e6;
+  const basic=num("nti")+(inc?tot:0), btax=Math.max(0,(basic-7.5e6)*.2), add=Math.max(0,btax-num("gtax"));
+  const share=add>0&&tot>0?add*ovs/tot:0; t=share/fx;
+  rows=[["本商品海外所得",`TWD ${fmt(ovs)}`],["全戶海外所得合計",`TWD ${fmt(tot)}${inc?"（≥100萬，全數計入）":"（<100萬，免計入）"}`],["基本所得額",`TWD ${fmt(basic)}`],["基本稅額 (超過750萬×20%)",`TWD ${fmt(btax)}`],["應補繳差額（全戶）",`TWD ${fmt(add)}`],["本商品分攤稅額（估）",`TWD ${fmt(share)}`]];
+  if(gross<0)rows.push(["說明","本商品為虧損；財產交易損失僅能抵同年度海外財產交易所得"]);}
+ const net=gross-t;
+ $("tax").innerHTML=rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")+`<div class="tot"><span>稅後淨損益</span><b class="${net<0?"neg":"pos"}">${ccy} ${fmt(net,2)}（年化 ${fmt(net/N*100*12/Math.max(1,S.scen==="ko"?Math.min(Math.max(num("m"),1),num("T")):num("T")),2)}%）</b></div>`;
+ return net;
+}
+
+const s=$("chart");let last=null;
+function draw(worst,o){
+ if(o)last={worst,...o};if(!last)return;
+ worst=last.worst;const {c,T,K,KI}=last,W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const m={l:46,r:14,t:16,b:34},x0=30,x1=130;
+ const cp=c*T/12*100;
+ const eki=$("kitype").value==="EKI";
+ const ret=p=>(p<KI||(!eki&&p<K&&$("kihit").checked))&&p<K?cp+(p/K-1)*100:cp;
+ const ys=[];for(let p=x0;p<=x1;p+=0.5)ys.push(ret(p));
+ const y0=Math.min(-60,Math.floor(Math.min(...ys)/10)*10),y1=Math.max(20,Math.ceil(cp/5)*5+5);
+ const X=p=>m.l+(p-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>m.t+(y1-v)/(y1-y0)*(H-m.t-m.b);
+ let path="";for(let p=x0;p<=x1;p+=0.5){path+=(p===x0?"M":"L")+X(p).toFixed(1)+","+Y(ret(p)).toFixed(1)}
+ const step=W<520?20:10;let g="";
+ for(let v=y0;v<=y1;v+=step)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${v===0?1.5:1}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}%</text>`;
+ for(let p=x0;p<=x1;p+=W<520?20:10)g+=`<text x="${X(p)}" y="${H-12}" text-anchor="middle">${p}%</text>`;
+ const vl=(p,lab,col)=>`<line x1="${X(p)}" x2="${X(p)}" y1="${m.t}" y2="${H-m.b}" stroke="${col}" stroke-dasharray="4 4"/><text x="${X(p)+4}" y="${m.t+12}" fill="${col}">${lab}</text>`;
+ const w=Math.max(x0,Math.min(x1,worst));
+ s.innerHTML=g+vl(KI,"KI "+KI+"%","var(--org)")+(K!==KI?vl(K,"履約 "+K+"%","var(--mute)"):"")+
+ `<path d="${path}" fill="none" stroke="var(--sky)" stroke-width="3.5"/>`+
+ `<circle cx="${X(w)}" cy="${Y(ret(w))}" r="7" fill="var(--org)" stroke="var(--panel)" stroke-width="3"/>`+
+ `<text x="${X(w)+(X(w)>W*.7?-10:10)}" y="${Y(ret(w))-12}" text-anchor="${X(w)>W*.7?"end":"start"}" style="fill:var(--ink);font-weight:600">目前 ${worst.toFixed(1)}% → ${ret(w).toFixed(1)}%</text>`;
+ $("charttitle").textContent=`持有到期最多賺 ${cp.toFixed(1)}%，跌破 KI 才開始虧`;
+}
+const ro=new ResizeObserver(()=>draw());ro.observe(s);
+renderUL();calc();
+}
+</script>
+
+</body>
+</html>
