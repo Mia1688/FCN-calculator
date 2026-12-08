@@ -71,6 +71,7 @@ td input{padding:6px 8px;font-size:15px;min-width:5.5em}
 .neg{color:var(--red)}.pos{color:var(--grn)}
 .btnline{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .btnline .main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stack thead{display:none}.stack tbody{display:block}.stack tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;padding:0;white-space:normal}.stack td::before{content:attr(data-l);font-size:12px;color:var(--mute)}.stack td input{min-width:0}
 details{margin-top:12px}summary{cursor:pointer;font-weight:500}
 .meter{position:relative;height:26px;border-radius:6px;background:color-mix(in srgb,var(--mute) 15%,transparent);display:flex;overflow:hidden}
 .meter i{display:block;height:100%}
@@ -84,7 +85,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:500}
 .save{margin-top:12px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--grn) 12%,transparent)}
 .admin{border:1px dashed var(--org)}
 .foot{font-size:13px;color:var(--mute);user-select:none}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{height:280px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{height:300px}.stack tr{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -107,32 +108,33 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:500}
 <div class="panel">
 <h2>商品條件</h2>
 <div class="form">
-<label>客戶 / 商品代號<input id="name" value="範例客戶｜FCN-001"></label>
+<label>客戶 / 商品代號<input id="name" value="範例客戶｜FCN090M"></label>
 <label>幣別<select id="ccy"><option>USD</option><option>TWD</option><option>EUR</option><option>JPY</option></select></label>
 <label>名目本金<input id="N" class="amt" inputmode="decimal" value="200,000"></label>
 <label id="lab-fx">匯率（1 外幣 = ? 台幣）<input id="fx" inputmode="decimal" value="32.0"></label>
 <label>年化配息率 %<input id="cpn" type="number" value="14" step="0.5"></label>
 <label>計息基礎<select id="basis"><option value="360">實際天數/360</option><option value="365">實際天數/365</option></select></label>
-<label>起息日<input id="sd" type="date" value="2026-12-01"></label>
-<label>天期（月）<input id="T" type="number" value="6" min="1" max="36"></label>
-<label>履約價 Strike %<input id="K" type="number" value="80" step="1"></label>
-<label>提前出場 KO %<input id="KO" type="number" value="100" step="1"></label>
-<label>下限價 KI %<input id="KI" type="number" value="60" step="1"></label>
-<label>KI 觀察<select id="kitype"><option value="EKI">到期觀察 EKI</option><option value="AKI">每日觀察 AKI</option></select></label>
-<label>最低保息天數<input id="minD" type="number" value="30" min="0"></label>
-<label>到期日<input id="md" readonly tabindex="-1"></label>
+<label>交易日（期初價日）<input id="sd" type="date" value="2026-01-23"></label>
+<label>天期（月）<input id="T" type="number" value="9" min="1" max="36"></label>
+<label>執行價 %<input id="K" type="number" value="65.39" step="0.01"></label>
+<label>出場價 KO %<input id="KO" type="number" value="95" step="0.01"></label>
+<label>下限價 KI %<input id="KI" type="number" value="55" step="0.01"></label>
+<label>KI 觀察<select id="kitype"><option value="AKI">每日觀察 AKI</option><option value="EKI">到期觀察 EKI</option></select></label>
+<label>保息期數（月）<input id="minM" type="number" value="1" min="0"></label>
+<label>記憶條件（出場）<select id="mem"><option value="1">每日記憶</option><option value="0">無記憶</option></select></label>
+<label style="grid-column:1/-1">最後評價日（到期）<input id="md" readonly tabindex="-1"></label>
 </div>
 </div>
 
 <div class="panel">
 <h2>連結標的（Worst-of）</h2>
-<div class="scroll"><table>
-<thead><tr><th>標的代號</th><th>期初價</th><th>現價</th><th>表現</th><th>狀態</th></tr></thead>
+<div class="scroll"><table class="stack">
+<thead><tr><th>標的代號</th><th>期初價</th><th>現價</th><th>表現</th><th>執行價</th><th>出場價</th><th>下限價</th><th>狀態</th></tr></thead>
 <tbody id="ul"></tbody>
 </table></div>
 <div class="btnline"><button id="fetchp" class="main">抓最新股價</button><button id="add">＋ 新增</button><button id="del">− 移除最後一檔</button><button id="reset">重設範例</button></div>
 <p class="note" id="pstat">美股收盤價每個交易日早上自動更新；點「富途」可到富途牛牛核對。</p>
-<label style="margin-top:10px;flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="kihit" style="width:auto"> AKI：存續期間曾觸及 KI</label>
+<label style="margin-top:10px;flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="kihit" style="width:auto"> AKI：存續期間曾跌破下限價（一旦碰到就勾選）</label>
 </div>
 
 <div class="panel admin" id="admin" hidden>
@@ -149,7 +151,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:500}
 <div class="panel">
 <h2 id="charttitle">到期報酬曲線</h2>
 <div class="fig"><svg id="chart"></svg></div>
-<p class="note">假設未提前出場、持有至到期。橫軸為最差標的到期表現，縱軸為含配息的總報酬（稅前）。</p>
+<p class="note" id="chartnote">怎麼看：橫軸是「表現最差的那檔股票，到期時是期初價的幾 %」，縱軸是持有到期的總報酬（含配息、稅前）。橘點是用今天價格算的位置。紅色虛線：AKI 存續期間只要曾跌破下限價，到期又低於執行價，就會走虛線接股。</p>
 </div>
 
 <div class="panel">
@@ -160,7 +162,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:500}
 <button data-s="stock" aria-pressed="false">到期接股</button>
 </div>
 <div class="form" style="margin-bottom:10px">
-<label id="lab-d">第幾日出場（自起息日起算）<input id="d" type="number" value="35" min="1"></label>
+<label id="lab-d">第幾日出場（自起息日起算）<input id="d" type="number" value="31" min="1"></label>
 <label id="lab-p">最差標的到期表現 %<input id="p" type="number" value="55" step="1"></label>
 </div>
 <div class="rows" id="cash"></div>
@@ -208,7 +210,8 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:500}
 <script>
 {
 const $=id=>document.getElementById(id);
-const SAMPLE=[["NVDA",140,130.87],["TSLA",410,368.12],["AMD",400,428.69]];
+const SAMPLE=[["AMD UW",231.83,428.69,false],["NVDA UW",186.23,130.87,false],["TSLA UW",437.5,368.12,false]];
+const tick=n=>String(n).trim().toUpperCase().replace(/\s+(UW|UN|UQ|UA|UP|US)$/,"");
 const BR=[[610000,.05],[1380000,.12],[2770000,.20],[5190000,.30],[Infinity,.40]];
 let ul=SAMPLE.map(r=>r.slice()),scen="ko",disp="orig",S={};
 const num=id=>parseFloat(String($(id).value).replace(/,/g,""))||0;
@@ -230,10 +233,11 @@ function fmtIn(v){v=String(v).replace(/[^\d.]/g,"");const[a,...b]=v.split(".");c
 document.querySelectorAll(".amt").forEach(el=>{el.value=fmtIn(el.value);el.addEventListener("input",()=>{const pos=el.selectionStart,k=el.value.slice(0,pos).replace(/[^\d.]/g,"").length;el.value=fmtIn(el.value);let n=0,i=0;while(i<el.value.length&&n<k){if(/[\d.]/.test(el.value[i]))n++;i++}try{el.setSelectionRange(i,i)}catch(e){}})});
 
 function renderUL(){
- $("ul").innerHTML=ul.map((r,i)=>`<tr><td><input data-i="${i}" data-c="0" value="${esc(r[0])}" autocapitalize="characters"></td><td><input inputmode="decimal" data-i="${i}" data-c="1" value="${r[1]}"></td><td><input inputmode="decimal" data-i="${i}" data-c="2" value="${r[2]}"></td><td id="pf${i}"></td><td id="st${i}"></td></tr>`).join("");
+ $("ul").innerHTML=ul.map((r,i)=>`<tr><td data-l="標的代號"><input data-i="${i}" data-c="0" value="${esc(r[0])}" autocapitalize="characters"></td><td data-l="期初價"><input inputmode="decimal" data-i="${i}" data-c="1" value="${r[1]}"></td><td data-l="現價"><input inputmode="decimal" data-i="${i}" data-c="2" value="${r[2]}"></td><td data-l="表現" id="pf${i}"></td><td data-l="執行價" id="kp${i}"></td><td data-l="出場價" id="op${i}"></td><td data-l="下限價" id="ip${i}"></td><td data-l="狀態" id="st${i}"></td></tr>`).join("");
 }
+$("ul").addEventListener("change",e=>{const t=e.target;if(t.dataset.m===undefined)return;ul[+t.dataset.m][3]=t.checked;calc()});
 $("ul").addEventListener("input",e=>{const t=e.target;if(!t.dataset.c)return;const c=+t.dataset.c;ul[+t.dataset.i][c]=c?parseFloat(t.value.replace(/,/g,""))||0:t.value;calc()});
-$("add").onclick=()=>{ul.push(["AAPL",100,100]);renderUL();calc()};
+$("add").onclick=()=>{ul.push(["AAPL UW",100,100,false]);renderUL();calc()};
 $("del").onclick=()=>{if(ul.length>1){ul.pop();renderUL();calc()}};
 $("reset").onclick=()=>{ul=SAMPLE.map(r=>r.slice());renderUL();loadPrices()};
 $("fetchp").onclick=()=>loadPrices();
@@ -251,7 +255,7 @@ $("fee").addEventListener("input",()=>{try{localStorage.setItem("fcn_fee",$("fee
 async function loadPrices(){
  $("pstat").textContent="讀取股價中…";
  try{const r=await fetch("prices.json?t="+Date.now());if(!r.ok)throw 0;const j=await r.json();
-  const miss=[];let n=0;ul.forEach(u=>{const k=String(u[0]).trim().toUpperCase();const p=j.prices&&j.prices[k];if(p&&p.price){u[2]=p.price;n++}else miss.push(k)});
+  const miss=[];let n=0;ul.forEach(u=>{const k=tick(u[0]);const p=j.prices&&j.prices[k];if(p&&p.price){u[2]=p.price;n++}else miss.push(k)});
   renderUL();calc();
   $("pstat").textContent=`美股收盤價（${j.prices[Object.keys(j.prices)[0]]?.date||""}），${j.updated} 更新；已帶入 ${n}/${ul.length} 檔。`+(miss.length?`未收錄：${miss.join("、")}，請手動輸入現價或通知加入清單。`:"");
  }catch(e){$("pstat").textContent="目前讀不到股價檔，請手動輸入現價。"}
@@ -260,30 +264,36 @@ async function loadPrices(){
 function calc(){
  const ccy=$("ccy").value,fx=ccy==="TWD"?1:(num("fx")||1);
  S.ccy=ccy;S.fx=fx;
- const N=num("N"),c=num("cpn")/100,T=Math.max(1,num("T")),B=+$("basis").value,K=num("K"),KO=num("KO"),KI=num("KI"),minD=num("minD"),f=num("fee")/100;
+ const N=num("N"),c=num("cpn")/100,T=Math.max(1,num("T")),B=+$("basis").value,K=num("K"),KO=num("KO"),KI=num("KI"),minM=num("minM"),mem=$("mem").value==="1",f=num("fee")/100;
  const kitype=$("kitype").value;
  $("lab-fx").hidden=ccy==="TWD";
  $("kihit").parentElement.hidden=kitype!=="AKI";
  const sd=pd($("sd").value),md=addM(sd,T),TD=Math.round((md-sd)/864e5);
  $("md").value=`${fd(md)}（共 ${TD} 天）`;
+ const minD=Math.round((addM(sd,minM)-sd)/864e5);
+ const f4=v=>fmt(v,4);let open=Infinity,openN=[];
  let worst=Infinity,wi=0;
  ul.forEach((r,i)=>{const p=r[1]>0?r[2]/r[1]*100:0;if(p<worst){worst=p;wi=i}
   const pf=$("pf"+i),st=$("st"+i);if(!pf)return;
   pf.textContent=fmt(p,1)+"%";pf.className=p>=100?"pos":p<K?"neg":"";
-  st.innerHTML=p>=KO?'<span class="tag ko">高於 KO</span>':p<KI?'<span class="tag ki">低於 KI</span>':p<K?'<span class="tag ki">低於履約價</span>':'<span class="tag ok">安全區</span>';
-  const tk=encodeURIComponent(String(r[0]).trim().toUpperCase());st.innerHTML+=` <a href="https://www.futunn.com/hk/stock/${tk}-US" target="_blank" rel="noopener" style="font-size:12px;color:var(--blu)">富途</a>`;
+  $("kp"+i).textContent=f4(r[1]*K/100);$("op"+i).textContent=f4(r[1]*KO/100);$("ip"+i).textContent=f4(r[1]*KI/100);
+  if(mem&&p>=KO&&!r[3])r[3]=true;
+  const done=mem?r[3]:p>=KO;if(!done&&p<open){open=p}if(!done)openN.push(r[0]);
+  st.innerHTML=(done?'<span class="tag ko">'+(mem?"已記憶出場":"高於出場價")+'</span>':p<KI?'<span class="tag ki">低於下限價</span>':p<K?'<span class="tag ki">低於執行價</span>':'<span class="tag ok">安全區</span>')
+   +(mem?` <label style="display:inline-flex;flex-direction:row;gap:4px;align-items:center;font-size:12px"><input type="checkbox" data-m="${i}" ${r[3]?"checked":""} style="width:auto">記憶</label>`:"");
+  const tk=encodeURIComponent(tick(r[0]));st.innerHTML+=` <a href="https://www.futunn.com/hk/stock/${tk}-US" target="_blank" rel="noopener" style="font-size:12px;color:var(--blu)">富途</a>`;
  });
  if(!isFinite(worst))worst=0;
  const wname=ul[wi]?ul[wi][0]:"";
  $("k-worst").textContent=fmt(worst,1)+"%";
- const toKO=KO-worst;
- $("k-ko").textContent=toKO<=0?"已達標":"+"+fmt(toKO,1)+"%";
+ const toKO=isFinite(open)?KO-open:0;
+ $("k-ko").textContent=toKO<=0?"全數達標":"+"+fmt(toKO,1)+"%";
  $("k-ki").textContent=fmt(worst-KI,1)+"%";
  $("lab-d").hidden=scen!=="ko";$("lab-p").hidden=scen!=="stock";
  const cpn=days=>N*c*days/B;
  let coupons,redeem,rows=[],desc,held=TD;
  if(scen==="ko"){const d=Math.min(Math.max(1,Math.round(num("d"))),TD),cd=Math.min(Math.max(d,minD),TD);held=d;coupons=cpn(cd);redeem=N;
-  desc=`${fd(addD(sd,d))}（第 ${d} 天）所有標的 ≥ KO ${KO}%，提前出場`+(cd>d?`；未滿 ${minD} 天，以保息 ${cd} 天計`:"");
+  desc=`${fd(addD(sd,d))}（第 ${d} 天）所有標的 ≥ KO ${KO}%，提前出場`+(cd>d?`；未滿保息期 ${minM} 個月，以 ${cd} 天計息`:"");
   rows=[[`配息（${cd} 天 × ${fmt(c*100,2)}% / ${B}）`,coupons],["返還本金",N]];}
  else if(scen==="full"){coupons=cpn(TD);redeem=N;desc=`${fd(md)} 到期，最差標的 ≥ 履約價（或未觸 KI），領回 100% 本金`;
   rows=[[`配息（${TD} 天）`,coupons],["返還本金",N]];}
@@ -300,7 +310,7 @@ function calc(){
  const net=tax();
  const k=money(net);$("k-net").innerHTML=k.split('<span')[0];$("k-net2").textContent=ccy==="TWD"||disp==="twd"?"":"≈ "+nt(net*fx);
  $("headline").textContent=($("name").value||"FCN")+" 試算";
- $("subline").textContent=`最差標的為 ${wname}，目前 ${fmt(worst,1)}%；${toKO<=0?"已高於 KO，下個觀察日可望提前出場。":"需再上漲 "+fmt(toKO/(worst||1)*100,1)+"% 才會出場。"}${worst<KI?"已跌破 KI，到期接股風險高。":""}`;
+ $("subline").textContent=`最差標的為 ${wname}，目前 ${fmt(worst,1)}%；${toKO<=0?"所有標的都已達出場價，下個評價日可望提前出場。":`還差 ${openN.map(esc).join("、")} 回到出場價，最差的需再漲 ${fmt(toKO/(open||1)*100,1)}%。`}${worst<KI?"已跌破 KI，到期接股風險高。":""}`;
  draw(worst,{cp:c*TD/B*100-f*100,K,KI});
 }
 
@@ -343,22 +353,29 @@ const s=$("chart");let last=null;
 function draw(worst,o){
  if(o)last={worst,...o};if(!last)return;
  worst=last.worst;const {cp,K,KI}=last,W=s.clientWidth,H=s.clientHeight;if(!W)return;
- const m={l:46,r:14,t:16,b:34},x0=30,x1=130;
+ const m={l:46,r:14,t:16,b:50},x0=30,x1=130;
  const eki=$("kitype").value==="EKI";
- const ret=p=>(p<KI||(!eki&&$("kihit").checked))&&p<K?cp+(p/K-1)*100:cp;
+ const hitNow=!eki&&$("kihit").checked;
+ const loss=p=>cp+(p/K-1)*100;
+ const ret=p=>(p<KI||hitNow)&&p<K?loss(p):cp;
  const ys=[];for(let p=x0;p<=x1;p+=0.5)ys.push(ret(p));
  const y0=Math.min(-60,Math.floor(Math.min(...ys)/10)*10),y1=Math.max(20,Math.ceil(cp/5)*5+5);
  const X=p=>m.l+(p-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>m.t+(y1-v)/(y1-y0)*(H-m.t-m.b);
  let path="";for(let p=x0;p<=x1;p+=0.5)path+=(p===x0?"M":"L")+X(p).toFixed(1)+","+Y(ret(p)).toFixed(1);
  const step=W<520?20:10;let g="";
  for(let v=y0;v<=y1;v+=step)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${v===0?1.5:1}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}%</text>`;
- for(let p=x0;p<=x1;p+=step)g+=`<text x="${X(p)}" y="${H-12}" text-anchor="middle">${p}%</text>`;
- const vl=(p,lab,col)=>`<line x1="${X(p)}" x2="${X(p)}" y1="${m.t}" y2="${H-m.b}" stroke="${col}" stroke-dasharray="4 4"/><text x="${X(p)+4}" y="${m.t+12}" fill="${col}">${lab}</text>`;
- const w=Math.max(x0,Math.min(x1,worst)),right=X(w)+190>W;
- s.innerHTML=g+vl(KI,"KI "+KI+"%","var(--org)")+(K!==KI?vl(K,"履約 "+K+"%","var(--mute)"):"")+
+ for(let p=x0;p<=x1;p+=step)g+=`<text x="${X(p)}" y="${H-30}" text-anchor="middle">${p}%</text>`;
+ g+=`<text x="${(m.l+W-m.r)/2}" y="${H-8}" text-anchor="middle">最差標的到期表現（期初價 = 100%）</text>`;
+ g+=`<rect x="${m.l}" y="${Y(0)}" width="${W-m.l-m.r}" height="${Y(y0)-Y(0)}" fill="var(--red)" opacity=".06"/>`;
+ g+=`<text x="${W-m.r-6}" y="${Y(cp)+(W<520?-8:20)}" text-anchor="end" style="fill:var(--blu);font-weight:600">${W<520?"":"沒碰到下限價："}領全部配息 +${cp.toFixed(1)}%</text>`;
+ g+=`<text x="${X(K)+8}" y="${Y(0)+20}" style="fill:var(--red)">0% 以下＝賠錢</text>`;
+ if(!eki&&!hitNow){let dp="";for(let p=KI;p<=K;p+=0.5)dp+=(p===KI?"M":"L")+X(p).toFixed(1)+","+Y(loss(p)).toFixed(1);g+=`<path d="${dp}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4"/>`;}
+ const vl=(p,lab,col,dy)=>`<line x1="${X(p)}" x2="${X(p)}" y1="${m.t}" y2="${H-m.b}" stroke="${col}" stroke-dasharray="4 4"/><text x="${X(p)+4}" y="${Y(y0)-8-dy}" style="fill:${col}">${lab}</text>`;
+ const w=Math.max(x0,Math.min(x1,worst)),right=X(w)+170>W&&X(w)-170>m.l;
+ s.innerHTML=g+vl(KI,"下限 "+KI+"%","var(--org)",X(K)-X(KI)<90?20:0)+(K!==KI?vl(K,"執行 "+K+"%","var(--mute)",0):"")+
  `<path d="${path}" fill="none" stroke="var(--sky)" stroke-width="3.5"/><circle cx="${X(w)}" cy="${Y(ret(w))}" r="7" fill="var(--org)" stroke="var(--panel)" stroke-width="3"/>`+
- `<text x="${X(w)+(right?-10:10)}" y="${Y(ret(w))-12}" text-anchor="${right?"end":"start"}" style="fill:var(--ink);font-weight:600">目前 ${worst.toFixed(1)}% → ${ret(w).toFixed(1)}%</text>`;
- $("charttitle").textContent=`持有到期最多賺 ${cp.toFixed(1)}%，跌破 KI 才開始虧`;
+ `<text x="${X(w)+(right?-10:10)}" y="${Y(ret(w))+(W<520?24:-12)}" text-anchor="${right?"end":"start"}" style="fill:var(--ink);font-weight:600">目前 ${worst.toFixed(1)}% → ${ret(w).toFixed(1)}%</text>`;
+ $("charttitle").textContent=`持有到期最多賺 ${cp.toFixed(1)}%，跌破下限價才可能虧`;
 }
 const ro=new ResizeObserver(()=>draw());ro.observe(s);
 renderUL();calc();loadPrices();
