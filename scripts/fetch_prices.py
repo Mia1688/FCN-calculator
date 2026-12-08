@@ -20,8 +20,13 @@ for t in tickers:
     url = f"https://www.futunn.com/hk/stock/{t}-US"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "zh-HK,zh;q=0.9"})
-        html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "ignore")
+        resp = urllib.request.urlopen(req, timeout=30)
+        html = resp.read().decode("utf-8", "ignore")
         m = PRICE.search(html)
+        if not m and t == tickers[0]:
+            i = html.find("price")
+            print("DEBUG", resp.status, resp.geturl(), len(html), html[:300].replace("\n", " "))
+            print("DEBUG2", re.findall(r'class="[^"]*price[^"]*"[^>]*>[^<]{0,40}', html)[:5])
         if not m:
             raise ValueError("price not found")
         c = RATIO.search(html)
