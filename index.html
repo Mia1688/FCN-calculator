@@ -131,7 +131,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:500}
 <tbody id="ul"></tbody>
 </table></div>
 <div class="btnline"><button id="fetchp" class="main">抓最新股價</button><button id="add">＋ 新增</button><button id="del">− 移除最後一檔</button><button id="reset">重設範例</button></div>
-<p class="note" id="pstat">股價來源：富途牛牛（美股收盤價，每個交易日早上自動更新）。</p>
+<p class="note" id="pstat">美股收盤價每個交易日早上自動更新；點「富途」可到富途牛牛核對。</p>
 <label style="margin-top:10px;flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="kihit" style="width:auto"> AKI：存續期間曾觸及 KI</label>
 </div>
 
@@ -253,7 +253,7 @@ async function loadPrices(){
  try{const r=await fetch("prices.json?t="+Date.now());if(!r.ok)throw 0;const j=await r.json();
   const miss=[];let n=0;ul.forEach(u=>{const k=String(u[0]).trim().toUpperCase();const p=j.prices&&j.prices[k];if(p&&p.price){u[2]=p.price;n++}else miss.push(k)});
   renderUL();calc();
-  $("pstat").textContent=`富途牛牛收盤價，更新於 ${j.updated}；已帶入 ${n}/${ul.length} 檔。`+(miss.length?`未收錄：${miss.join("、")}，請手動輸入現價或通知加入清單。`:"");
+  $("pstat").textContent=`美股收盤價（${j.prices[Object.keys(j.prices)[0]]?.date||""}），${j.updated} 更新；已帶入 ${n}/${ul.length} 檔。`+(miss.length?`未收錄：${miss.join("、")}，請手動輸入現價或通知加入清單。`:"");
  }catch(e){$("pstat").textContent="目前讀不到股價檔，請手動輸入現價。"}
 }
 
@@ -271,6 +271,7 @@ function calc(){
   const pf=$("pf"+i),st=$("st"+i);if(!pf)return;
   pf.textContent=fmt(p,1)+"%";pf.className=p>=100?"pos":p<K?"neg":"";
   st.innerHTML=p>=KO?'<span class="tag ko">高於 KO</span>':p<KI?'<span class="tag ki">低於 KI</span>':p<K?'<span class="tag ki">低於履約價</span>':'<span class="tag ok">安全區</span>';
+  const tk=encodeURIComponent(String(r[0]).trim().toUpperCase());st.innerHTML+=` <a href="https://www.futunn.com/hk/stock/${tk}-US" target="_blank" rel="noopener" style="font-size:12px;color:var(--blu)">富途</a>`;
  });
  if(!isFinite(worst))worst=0;
  const wname=ul[wi]?ul[wi][0]:"";
