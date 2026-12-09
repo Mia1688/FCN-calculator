@@ -113,7 +113,7 @@ input[readonly]:focus{outline:none}
 .chips.cb span{overflow:hidden}
 .chips.cb small{margin-left:3px}
 .sheet,.out{background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:0 1px 2px rgba(10,30,60,.08),0 6px 18px rgba(10,30,60,.12)}
-.sheet{padding:12px 14px 6px;margin-bottom:12px}
+.sheet{padding:12px 14px 6px;margin-top:10px}
 .sh-h{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;margin-bottom:4px}.sh-h span+span{font-weight:400;color:var(--mute)}
 .ct{width:100%;border-collapse:collapse;font-size:14px}
 .ct th{font-size:12px;font-weight:500;color:var(--mute);padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;line-height:1.3}
@@ -136,6 +136,11 @@ input[readonly]:focus{outline:none}
 .info::before{content:"";position:absolute;inset:-10px}.info{position:relative}
 .out.open .info{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .out dl{margin:0}
+.shr p{margin:6px 0 4px;font-size:12px;color:var(--mute)}
+.shr div{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-bottom:4px}
+.shr span{background:var(--panel);border-radius:8px;padding:5px 8px;white-space:nowrap}
+.shr em{display:block;font-style:normal;font-size:12px;font-weight:700}.shr em small{font-weight:400;color:var(--mute);margin-left:4px}
+.shr b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
 .slide,.fixd{margin:2px 0 4px;height:42px;box-sizing:border-box}
 .fixd{display:flex;align-items:center;justify-content:center;border-radius:8px;background:color-mix(in srgb,var(--ok) 9%,transparent);color:var(--okt);font-size:12px;font-weight:600;white-space:nowrap}
 .out.half{display:flex;flex-direction:column}.out.half dl{display:flex;flex-direction:column;flex:1}.out.half dl .sum{margin-top:auto}
@@ -165,6 +170,17 @@ body.shot #band{height:100vh;height:100dvh;overflow:hidden;padding-top:calc(env(
 body.shot .shotcard{max-width:none;margin:0;transform-origin:top left}
 body.shot .outs{grid-template-columns:repeat(2,minmax(0,1fr))}body.shot .out.rk{grid-column:1/-1}
 body.shot .toast{opacity:.9}
+body.shot #band{--mute:#4a5a70}
+body.shot .sl-l{display:none}
+body.shot .slide,body.shot .fixd{height:28px}
+body.shot .out dt,body.shot .ct th,body.shot .cond,body.shot .shr p,body.shot .out .nt{font-weight:500}
+body.shot .chips{margin:8px 0 10px}body.shot .eyebrow{margin-bottom:2px}
+body.shot .shr p{display:none}body.shot .shr div{margin-top:4px}
+body.shot .ct td{padding-top:4px;padding-bottom:4px}body.shot .ct th{padding-top:3px;padding-bottom:4px}body.shot .sheet{padding-top:8px}
+body.shot .chips.cb span{padding:4px 10px}body.shot .chips.cb{gap:6px}
+body.shot .out{padding-top:8px;padding-bottom:8px}body.shot .out dl div{padding:3px 0}
+body.shot .half .sum{flex-direction:row!important;align-items:baseline!important;flex-wrap:wrap;justify-content:space-between}
+body.shot .half .sum dd{text-align:right}body.shot .half .sum .nt{display:block}
 .ucard tbody tr{position:relative;touch-action:pan-y;transition:transform .18s,opacity .18s;background:var(--panel)}
 .ucard tbody tr.sw{transition:none}
 .ucard tbody tr.sw::after{content:"← 移除";position:absolute;top:0;bottom:0;left:100%;width:var(--w,0);background:color-mix(in srgb,var(--red) 55%,var(--panel));color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;border-radius:0 8px 8px 0}
@@ -180,14 +196,14 @@ body.shot .toast{opacity:.9}
 <div class="fxbox noshot"><div class="seg cur" id="cur"><button data-c="orig" aria-pressed="true">原幣</button><button data-c="twd" aria-pressed="false">台幣</button></div><div class="fxw"><div class="fxinfo" id="fxinfo">匯率讀取中…</div><div class="vtag" id="vtag"></div></div></div>
 </div>
 <div class="chips cb" id="c-chips"></div>
-<div class="sheet">
-<div class="sh-h"><span>連結標的（Worst-of）</span></div>
-<table class="ct"><thead id="c-th"></thead><tbody id="c-ul"></tbody></table>
-</div>
 <div class="outs">
 <div class="out ok half"><h3><i>1</i>提前出場<button class="info" aria-label="提前出場條件說明" aria-expanded="false">!</button></h3><p class="cond" id="o1c"></p><div class="fixd"><span id="o1fx">保息 30 天・金額固定</span></div><dl id="o1"></dl></div>
 <div class="out ok half"><h3><i>2</i><span id="o2t">持有到期</span><button class="info" aria-label="持有到期條件說明" aria-expanded="false">!</button></h3><p class="cond" id="o2c"></p><div class="slide"><input type="range" id="hd" aria-label="持有天數"><div class="sl-l"><span id="hdmin"></span><span>拖曳看配息</span><span id="hdmax"></span></div></div><dl id="o2"></dl></div>
-<div class="out rk"><h3><i>3</i>到期接股<button class="info" aria-label="到期接股條件說明" aria-expanded="false">!</button></h3><p class="cond" id="o3c"></p><dl id="o3"></dl></div>
+<div class="out rk"><h3><i>3</i>到期接股<button class="info" aria-label="到期接股條件說明" aria-expanded="false">!</button></h3><p class="cond" id="o3c"></p><dl id="o3"></dl><div class="shr" id="o3s"></div><dl id="o3b"></dl></div>
+</div>
+<div class="sheet">
+<div class="sh-h"><span>連結標的（Worst-of）</span></div>
+<table class="ct"><thead id="c-th"></thead><tbody id="c-ul"></tbody></table>
 </div>
 <p class="cfoot" id="c-foot"></p>
 <div class="btnline noshot"><button id="shotbtn" class="shotbtn">📷 截圖模式</button></div>
@@ -303,7 +319,7 @@ const $=id=>document.getElementById(id);
 const SAMPLE=["AMD UW","NVDA UW","TSLA UW"];
 const BR=[[610000,.05],[1380000,.12],[2770000,.20],[5190000,.30],[Infinity,.40]];
 // 版號：每次修改都要同步更新這裡與 version.json
-const VER="1.10.3",VDATE="2026-12-09";
+const VER="1.11.0",VDATE="2026-12-09";
 let FX={},FXSRC="",FXT="";
 const FXREF={USD:32,EUR:37,JPY:.21};
 let ul=SAMPLE.map(t=>({t,m:0})),P={},PD="",scen="ko",disp="orig",S={};
@@ -457,9 +473,11 @@ function fillCard(o){
  $("hdmin").textContent=HOLD.lo+" 天";$("hdmax").textContent=TD+" 天";updHold();
  const k2=K*(1-cMax/N);
  $("o3c").textContent=(nki?`到期最差標的低於執行價`:kitype==="AKI"?`期間任一檔收盤跌破下限價（−${pc(100-KI)}），且到期最差標的低於執行價`:`到期最差標的跌破下限價（−${pc(100-KI)}）`)+`：不返還本金，以執行價承接最差的那一檔，配息照領。`;
- $("o3").innerHTML=dl([[`配息 ${TD} 天${U}`,cMax],...priced.map(u=>{const sp=px(u)*K/100;return [`若最差為 ${esc(tick(u.t))}`,`${fmt(N/sp,2)} 股 @ ${f4(sp)}`]}),[`扣配息後接股成本`,`約期初價 ${pc(k2)}`,1]]);
+ $("o3").innerHTML=dl([[`配息 ${TD} 天${U}`,cMax]]);
+ $("o3s").innerHTML=priced.length?`<p>若最差為該檔，以執行價承接股數</p><div>`+priced.map(u=>{const sp=px(u)*K/100;return `<span><em>${esc(tick(u.t))}<small>@${f4(sp)}</small></em><b>${fmt(N/sp,2)} 股</b></span>`}).join("")+`</div>`:"";
+ $("o3b").innerHTML=dl([[`扣配息後接股成本`,`約期初價 ${pc(k2)}`,1]]);
  const q=FX[ccy];
- $("c-foot").innerHTML=`${ccy!=="TWD"?`匯率 ${ccy}/TWD ${fmt(fx,ccy==="JPY"?4:3)}（${q&&q.rate?esc(FXSRC):"參考值"}）・`:""}試算僅供參考，未計入發行機構信用風險與交易費用，實際條件以產品說明書為準。`;
+ $("c-foot").innerHTML=`${ccy!=="TWD"?`匯率 ${ccy}/TWD ${fmt(fx,ccy==="JPY"?4:3)}（${q&&q.rate?esc(FXSRC):"參考值"}）・`:""}試算僅供參考，未計入發行機構信用風險，以產品說明書為準。`;
 }
 // 條件格子：數值太長就縮字，避免各手機字型寬度不同而超出格子
 function fitChips(){
@@ -488,7 +506,7 @@ function fitShot(){
  card.style.transform=card.style.width=card.style.marginLeft="";
  const band=$("band"),cs=getComputedStyle(band),aw=band.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
  const W=Math.min(aw,520);card.style.width=W+"px";
- const vh=(window.visualViewport?visualViewport.height:innerHeight),avail=vh-parseFloat(cs.paddingTop)-(vh<1000?84:24);
+ const vh=(window.visualViewport?visualViewport.height:innerHeight),avail=vh-parseFloat(cs.paddingTop)-(vh<1000?70:24);
  const sc=Math.min(1,avail/card.scrollHeight);
  card.style.width=W/sc+"px";fitChips();
  const sc2=Math.min(1,avail/card.scrollHeight); // 變寬後高度會變，重算一次
