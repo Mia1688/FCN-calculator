@@ -3,7 +3,7 @@
 富途牛牛網頁會對伺服器端連線做機器人驗證，GitHub Actions 讀不到股價，
 因此自動更新改用 Yahoo Finance（備援 Nasdaq）；頁面上每檔標的附富途連結供人工核對。
 """
-import datetime, json, re, time, urllib.request
+import datetime, json, re, time, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,11 +42,12 @@ TW = datetime.timezone(datetime.timedelta(hours=8))
 FX_CCY = ("USD", "EUR", "JPY", "HKD", "GBP", "AUD", "CNY")
 CBC_SET = "7232"  # 政府資料開放平臺：中央銀行「銀行間市場新臺幣對美元收盤匯率」（日資料 FTDOpenData_Day）
 CBC_TRY = [  # 平臺查不到下載網址時，直接嘗試的央行網址
-    "https://cpx.cbc.gov.tw/API/DataAPI/Get?FileName=FTDOpenData_Day",
+    "https://www.cbc.gov.tw/public/data/OpenData/外匯局/FTDOpenData015.csv",
 ]
 
 
 def get_raw(url):
+    url = urllib.parse.quote(url, safe=":/?=&%#")  # 央行網址含中文路徑（外匯局）
     req = urllib.request.Request(url, headers={"User-Agent": UA_B, "Accept": "application/json,text/csv,*/*"})
     raw = urllib.request.urlopen(req, timeout=30).read()
     for enc in ("utf-8-sig", "big5"):
