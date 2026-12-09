@@ -41,17 +41,26 @@ def nasdaq(t):
 def fx_bot():
     """台灣銀行牌告匯率 CSV：取即期買入/賣出的中價（1 外幣 = ? 台幣）。"""
     req = urllib.request.Request("https://rate.bot.com.tw/xrt/flcsv/0/day", headers={"User-Agent": UA_B})
-    rows = [r.split(",") for r in urllib.request.urlopen(req, timeout=30).read().decode("utf-8-sig").splitlines()]
+    raw = urllib.request.urlopen(req, timeout=30).read()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("big5", "replace")
     out = {}
-    for r in rows:
-        if len(r) < 15 or r[0].strip() not in FX_CCY:
+    for line in text.splitlines():
+        r = [c.strip().strip('"').strip() for c in line.split(",")]
+        ccy = r[0][:3].upper() if r else ""
+        if len(r) < 15 or ccy not in FX_CCY:
             continue
-        i = r.index("本行賣出") if "本行賣出" in r else 12
-        buy, sell = float(r[3]), float(r[i + 2])
+        i = r.index("本行賣出") if "本行賣出" in r else 11
+        try:
+            buy, sell = float(r[3]), float(r[i + 2])
+        except ValueError:
+            continue
         if buy > 0 and sell > 0:
-            out[r[0].strip()] = {"rate": round((buy + sell) / 2, 4), "buy": buy, "sell": sell}
+            out[ccy] = {"rate": round((buy + sell) / 2, 4), "buy": buy, "sell": sell}
     if "USD" not in out:
-        raise ValueError("no USD")
+        raise ValueError("no USD; head=" + repr(text[:300]))
     return out, "台灣銀行即期中價"
 
 
