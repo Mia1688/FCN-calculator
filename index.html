@@ -37,6 +37,7 @@ h3{font:600 16px/1.3 Inter,"Noto Sans TC",sans-serif;margin:18px 0 8px}
 .kpi b{display:block;font:600 clamp(22px,2.6vw,30px)/1.1 Outfit,sans-serif;white-space:nowrap}
 .kpi span{font-size:13px}
 .kpi small{display:block;font-size:13px;opacity:.8;margin-top:2px}
+.kki{display:flex;gap:4px 16px;flex-wrap:wrap}.kpi .kki b{font-size:clamp(20px,2.1vw,26px)}.kki em{display:block;font-style:normal;font-size:12px;opacity:.8}
 .kpi.warn b{color:light-dark(#b8470a,var(--org))}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
 @media(min-width:900px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
@@ -112,10 +113,10 @@ input[readonly]:focus{outline:none}
 </div>
 <p class="sub" id="subline">輸入連結標的代號，系統以今日收盤價為期初價，自動算出執行價、出場價、下限價與報酬。</p>
 <div class="kpis">
-<div class="kpi"><span>持有到期最多可賺</span><b id="k-max">–</b><small id="k-max2"></small></div>
-<div class="kpi"><span>每月配息約</span><b id="k-mon">–</b><small id="k-mon2"></small></div>
-<div class="kpi warn"><span>任一檔跌超過就有接股風險</span><b id="k-ki">–</b></div>
-<div class="kpi"><span>情境稅後淨損益</span><b id="k-net">–</b><small id="k-net2"></small></div>
+<div class="kpi"><span id="k-maxl">持有到期可領配息</span><b id="k-max">–</b><small id="k-max2"></small></div>
+<div class="kpi"><span id="k-monl">保息期最少可領</span><b id="k-mon">–</b><small id="k-mon2"></small></div>
+<div class="kpi warn"><span>最差一檔到期跌超過就開始虧損</span><div class="kki"><div><em>不含息</em><b id="k-ki">–</b></div><div><em>含息</em><b id="k-ki2">–</b></div></div><small id="k-ki3"></small></div>
+<div class="kpi"><span id="k-netl">情境稅後淨損益</span><b id="k-net">–</b><small id="k-net2"></small></div>
 </div>
 </div></section>
 
@@ -174,7 +175,7 @@ input[readonly]:focus{outline:none}
 <button data-s="stock" aria-pressed="false">到期接股</button>
 </div>
 <div class="form" style="margin-bottom:10px">
-<label id="lab-d">第幾日出場<input id="d" type="number" value="31" min="1"></label>
+<label id="lab-d">第幾日出場<input id="d" type="number" value="30" min="1"></label>
 <label id="lab-p">最差標的到期表現 %<input id="p" type="number" value="50" step="1"></label>
 <label id="lab-hit" style="grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="kihit" style="width:auto"> 存續期間曾跌破下限價（AKI）</label>
 </div>
@@ -217,7 +218,7 @@ input[readonly]:focus{outline:none}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap foot" id="foot">
-試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.6.1（2026-12-09）</span>
+試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.7.0（2026-12-09）</span>
 </div></section>
 
 <div class="toast" id="toast" role="status" hidden></div>
@@ -235,7 +236,7 @@ const fmt=(v,d=0)=>(+v||0).toLocaleString("zh-TW",{minimumFractionDigits:d,maxim
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const prog=x=>{let t=0,p=0;for(const[c,r] of BR){if(x>p)t+=(Math.min(x,c)-p)*r;p=c}return t};
 const marg=x=>{for(const[c,r] of BR)if(x<=c)return r;return .4};
-const mdays=m=>Math.round(m*365/12);
+const mdays=m=>Math.round(m*30); // 計息天數：每月以 30 天計
 const nt=v=>(v<0?"−":"")+"NT$ "+fmt(Math.abs(v),0);
 const px=u=>{const q=P[tick(u.t)];return q&&q.price?q.price:(u.m||0)};
 function money(v){const c=S.ccy,fx=S.fx;
@@ -330,10 +331,16 @@ function calc(){
  const names=ul.filter(u=>u.t.trim()).map(u=>tick(u.t)),priced=ul.filter(u=>u.t.trim()&&px(u));
  const cpn=days=>N*c*days/B;
  const maxC=cpn(TD)-N*f;
- $("k-max").innerHTML=money(maxC).split("<span")[0];$("k-max2").textContent=`${fmt(maxC/N*100,2)}%（${TD} 天）`;
- const mon=cpn(365/12);
- $("k-mon").innerHTML=money(mon).split("<span")[0];$("k-mon2").textContent=ccy==="TWD"||disp==="twd"?"":"≈ "+nt(mon*fx);
- $("k-ki").textContent=`−${fmt(100-KI,2)}%`;
+ const ntx=v=>ccy==="TWD"||disp==="twd"?"":"・≈ "+nt(v*fx),m0=v=>money(v).split("<span")[0];
+ $("k-maxl").textContent=`持有到期（${T} 個月・${TD} 天）可領配息`;
+ $("k-max").innerHTML=m0(maxC);$("k-max2").textContent=`${fmt(maxC/N*100,2)}%${ntx(maxC)}`;
+ const gD=minD>0?minD:30,mon=cpn(gD)-N*f;
+ $("k-monl").textContent=minM>0?`保息 ${minM} 個月（${gD} 天）最少可領`:"每月（30 天）配息";
+ $("k-mon").innerHTML=m0(mon);$("k-mon2").textContent=`${fmt(mon/N*100,2)}%${ntx(mon)}`;
+ // 到期虧損點：不含息＝跌破執行價（EKI 為下限價與執行價較低者）；含息＝股票損失超過持有到期配息
+ const cpF=maxC/N,eki=kitype==="EKI",thr0=eki?Math.min(K,KI):K,thr1=eki?Math.min(KI,K*(1-cpF)):K*(1-cpF);
+ $("k-ki").textContent=`−${fmt(100-thr0,2)}%`;$("k-ki2").textContent=`−${fmt(100-thr1,2)}%`;
+ $("k-ki3").textContent=nki?"無 KI：到期低於執行價即接股":`${kitype==="AKI"?"期間收盤":"到期"}跌破下限價 −${fmt(100-KI,2)}% 才會接股`;
  $("lab-d").hidden=scen!=="ko";$("lab-p").hidden=scen!=="stock";$("lab-hit").hidden=!(scen==="stock"&&kitype==="AKI");
  let coupons,redeem,rows=[],desc,held=TD;
  if(scen==="ko"){const d=Math.min(Math.max(1,Math.round(num("d"))),TD),cd=Math.min(Math.max(d,minD),TD);held=d;coupons=cpn(cd);redeem=N;
@@ -352,9 +359,12 @@ function calc(){
  }
  const gross=coupons+redeem-N-N*f;
  Object.assign(S,{N,gross,held,B});
- $("cash").innerHTML=`<p class="note" style="margin:0 0 6px">${desc}</p>`+rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]===null?r[2]:money(r[1])}</b></div>`).join("")+`<div class="tot"><span>稅前損益（${fmt(gross/N*100,2)}%）</span><b class="${gross<0?"neg":"pos"}">${money(gross)}</b></div>`;
- const net=tax();
- $("k-net").innerHTML=money(net).split("<span")[0];$("k-net2").textContent=ccy==="TWD"||disp==="twd"?"":"≈ "+nt(net*fx);
+ const gr=gross/N*100;
+ $("cash").innerHTML=`<p class="note" style="margin:0 0 6px">${desc}</p>`+rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]===null?r[2]:money(r[1])}</b></div>`).join("")+`<div class="tot"><span>稅前損益<span class="tw">持有 ${held} 天報酬 ${fmt(gr,2)}%｜年化 ${fmt(gr*B/held,2)}%</span></span><b class="${gross<0?"neg":"pos"}">${money(gross)}</b></div>`
+  +`<p class="note">報酬率 = 稅前損益 ÷ 本金；年化 = 報酬率 × 365 ÷ 持有天數（${fmt(gr,4)}% × 365 ÷ ${held} = ${fmt(gr*B/held,2)}%）。每月以 30 天計，12 個月 = 360 天，所以「每月報酬 × 12」會比年化少 5 天的量。</p>`;
+ const net=tax(),tx=gross-net;
+ $("k-netl").textContent=`情境稅後淨損益（${{ko:"提前出場",full:"到期領回本金",stock:"到期接股"}[scen]}）`;
+ $("k-net").innerHTML=m0(net);$("k-net2").textContent=`= 稅前 ${m0(gross).replace(/<[^>]+>/g,"")} − 稅 ${m0(tx).replace(/<[^>]+>/g,"")}`;
  $("headline").textContent=($("name").value||"FCN")+" 試算";
  $("subline").textContent=names.length?`連結 ${names.join("、")}，以今日收盤價為期初價。${TD} 天內任一檔${kitype==="AKI"?"收盤":"到期"}跌超過 ${fmt(100-KI,2)}%，就有以執行價接股的風險。`:"請輸入連結標的代號。";
  draw({cp:(c*TD/B-f)*100,K,KI});
@@ -373,7 +383,7 @@ function tax(){
  else{t=amtInc/fx;rows=[["本商品海外所得",nt(ovs)],["全戶海外所得合計",nt(oth+ovs)+(oth+ovs>=1e6?"（已達 100 萬，全數計入）":"（未達 100 萬，免計入）")],["因本商品增加的基本稅額",nt(amtInc)]]}
  if(gross<0)rows.push(["說明","本情境為虧損，無所得課稅"]);
  const net=gross-t;
- $("tax").innerHTML=rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")+`<div class="tot"><span>稅後淨損益（年化 ${fmt(net/N*100*B/Math.max(1,held),2)}%）</span><b class="${net<0?"neg":"pos"}">${money(net)}</b></div>`;
+ $("tax").innerHTML=rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")+`<div class="tot"><span>稅後淨損益<span class="tw">持有 ${held} 天報酬 ${fmt(net/N*100,2)}%｜年化 ${fmt(net/N*100*B/Math.max(1,held),2)}%</span></span><b class="${net<0?"neg":"pos"}">${money(net)}</b></div>`;
  const totO=oth+ovs,inc=totO>=1e6,basic=nti+(inc?totO:0),left=ex-basic,cap=ex+gen/.2,room=cap-nti-totO;
  $("q-left").innerHTML=left>=0?`免稅額還剩 ${nt(left)}`:`已超過免稅額 ${nt(-left)}`;
  $("q-sub").textContent=(inc?"海外所得已達 100 萬元，全數計入基本所得額。":`海外所得合計 ${nt(totO)}，未達 100 萬元不計入；距門檻還差 ${nt(1e6-totO)}。`)
