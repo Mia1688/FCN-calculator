@@ -103,11 +103,7 @@ input[readonly]:focus{outline:none}
 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--ba);margin-bottom:6px}
 .chips{margin:4px 0 14px}
 .chips em{font-style:normal}.chips small{font-size:.8em;font-weight:500;opacity:.75;margin-left:4px}
-/* A：標籤放大加粗 */
-.chips.ca{display:flex;flex-wrap:wrap;gap:8px}
-.chips.ca span{background:var(--bc);border:1px solid var(--bcb);border-radius:99px;padding:6px 14px;font-size:16px;font-weight:700;white-space:nowrap;box-shadow:0 1px 2px rgba(10,30,60,.06)}
-.chips.ca em{font-weight:500;font-size:14px;opacity:.75;margin-right:5px}
-/* B：條件格子 */
+/* 條件格子：名稱小字＋數值大字（使用者選 B） */
 .chips.cb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(min-width:900px){.chips.cb{grid-template-columns:repeat(6,minmax(0,1fr))}body.shot .chips.cb{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .chips.cb span{background:var(--bc);border:1px solid var(--bcb);border-radius:10px;padding:7px 10px;white-space:nowrap;box-shadow:0 1px 2px rgba(10,30,60,.06)}
@@ -211,6 +207,8 @@ body.shot .toast{opacity:.9}
 <label>保息期數（月）<input id="minM" type="number" value="1" min="0"></label>
 <label>記憶條件（出場）<select id="mem"><option value="1">每日記憶</option><option value="0">無記憶</option></select></label>
 </div>
+<p class="note" id="savedNote">輸入的內容會自動保留在這台裝置，下次打開仍是最後一筆。</p>
+<div class="btnline"><button id="resetAll">重設為範例</button></div>
 </div>
 
 <div class="panel admin" id="admin" hidden>
@@ -291,7 +289,7 @@ body.shot .toast{opacity:.9}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap foot" id="foot">
-試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.9.0（2026-12-09）</span>
+試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.10.0（2026-12-09）</span>
 </div></section>
 
 <div class="toast" id="toast" role="status" hidden></div>
@@ -427,6 +425,7 @@ function calc(){
  $("cash").innerHTML=`<p class="note" style="margin:0 0 6px">${desc}</p>`+rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]===null?r[2]:money(r[1])}</b></div>`).join("")+`<div class="tot"><span>稅前損益<span class="tw">持有 ${held} 天報酬 ${fmt(gr,2)}%｜年化 ${fmt(gr*B/held,2)}%</span></span><b class="${gross<0?"neg":"pos"}">${money(gross)}</b></div>`
   +`<p class="note">報酬率 = 稅前損益 ÷ 本金；年化 = 報酬率 × 365 ÷ 持有天數（${fmt(gr,4)}% × 365 ÷ ${held} = ${fmt(gr*B/held,2)}%）。每月以 30 天計，12 個月 = 360 天，所以「每月報酬 × 12」會比年化少 5 天的量。</p>`;
  tax();
+ saveState();
  draw({cp:(c*TD/B-f)*100,K,KI});
 }
 
@@ -540,7 +539,20 @@ function draw(o){
  $("charttitle").textContent=`持有到期最多賺 ${cp.toFixed(1)}%，${kt==="NKI"?"到期低於執行價":"跌破下限價"}才可能虧`;
 }
 const ro=new ResizeObserver(()=>draw());ro.observe(s);
-renderUL();calc();loadPrices();
+// 保留最後一筆輸入（只存在這台裝置）；手續費另存 fcn_fee
+const SKEY="fcn_state_v1",SF=["name","ccy","N","cpn","T","K","KO","KI","kitype","minM","mem","d","p","kihit","taxmode","nti","oth"];
+let restoring=true;
+function saveState(){if(restoring)return;try{const o={ul,scen,disp,holdD,f:{}};SF.forEach(id=>{const e=$(id);o.f[id]=e.type==="checkbox"?e.checked:e.value});localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
+function loadState(){try{const o=JSON.parse(localStorage.getItem(SKEY)||"null");if(!o)return;
+ SF.forEach(id=>{const e=$(id),v=o.f&&o.f[id];if(v===undefined||v===null)return;if(e.type==="checkbox")e.checked=!!v;else e.value=v});
+ if(Array.isArray(o.ul)&&o.ul.length)ul=o.ul.map(u=>({t:String(u.t||""),m:+u.m||0}));
+ if(o.scen)scen=o.scen;if(o.disp)disp=o.disp;if(o.holdD)holdD=+o.holdD;
+ [...$("seg").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===scen));
+ [...$("cur").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.c===disp));
+}catch(e){}}
+$("resetAll").onclick=()=>{if(!confirm("清除目前輸入，回到範例商品？"))return;try{localStorage.removeItem(SKEY)}catch(e){}location.reload()};
+loadState();
+renderUL();calc();restoring=false;saveState();loadPrices();
 }
 </script>
 </body>
