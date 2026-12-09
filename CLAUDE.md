@@ -24,6 +24,6 @@
 - 範例商品為使用者提供的 FCN090M：AMD/NVDA/TSLA，票息 14%，執行價 65.39%，出場價 95%，下限價 55% AKI，每日記憶，保息 1 個月，天期 9 個月。
 
 ## 工作方式
-- 版號：每次修改都升版，改 `index.html` 頁尾的版號並在 `CHANGELOG.md` 記一筆。
+- 版號：每次修改都升版，三處要一致：`index.html` 的 `const VER`／`VDATE`、`version.json`、`CHANGELOG.md` 記一筆。版號顯示在右上角與頁尾；頁面開啟時比對 `version.json`，不同就以 `?v=` 重新載入（GitHub Pages 與 Safari 會暫存舊頁約 10 分鐘，使用者曾因此看到舊版）。
 - 改完用 Playwright 在 390px（手機）與 1280px 寬各看一次，確認沒有 JS 錯誤、文字不重疊。測試環境連不到 Google Fonts，字型比 iPhone 窄：檢查跑版時要另外注入較寬字型（如 DejaVu Sans）並用大本金（例如 1,250,000、台幣模式）測。截圖卡的條件格子、兩格並排金額、標的表由 `fitChips()` 自動縮字。
 - commit 後 push 到 `main`，Pages 約 1 分鐘自動更新。
