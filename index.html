@@ -97,6 +97,49 @@ input[readonly]:focus{outline:none}
 .lv.s{color:var(--mute);font-weight:400;font-size:13px}
 .ucard td input.px{max-width:9em}
 .miss{color:var(--org);font-size:12px}
+/* 截圖卡 */
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.06em;opacity:.75;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
+.chips span{background:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.25));border-radius:99px;padding:3px 10px;font-size:13px;font-weight:500;white-space:nowrap}
+.chips b{font-weight:700}
+.sheet,.out{background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 1px 3px rgba(10,40,70,.12)}
+.sheet{padding:12px 14px 6px;margin-bottom:12px}
+.sh-h{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;margin-bottom:4px}.sh-h span+span{font-weight:400;color:var(--mute)}
+.ct{width:100%;border-collapse:collapse;font-size:14px}
+.ct th{font-size:12px;font-weight:500;color:var(--mute);padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;line-height:1.3}
+.ct th:first-child,.ct td:first-child{text-align:left;padding-left:0}
+.ct th small{display:block;font-weight:600}
+.ct td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ct tr:last-child td{border-bottom:0}
+.ct td:first-child{font-weight:700}
+.ct .kc{color:var(--red);font-weight:600}
+.outs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.out .nt{display:block;font-size:11.5px;font-weight:400;color:var(--mute)}
+.out{padding:12px 14px;border-top:4px solid var(--grn)}
+.out.rk{border-top-color:var(--org)}
+.out h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.out h3 i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--grn);color:#fff;font-size:12px}
+.out.rk h3 i{background:var(--org)}
+.cond{margin:0 0 8px;font-size:12.5px;color:var(--mute);line-height:1.45}
+.out dl{margin:0}
+.out dl div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.out dl div:last-child{border-bottom:0}
+.out dt{color:var(--mute);font-size:13px}
+.out dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.out dd .tw{font-weight:400}
+.out dl .sum{border-top:1px solid var(--ink);border-bottom:0;margin-top:2px;padding-top:6px}
+.out dl .sum dt{color:var(--ink);font-weight:600}
+.out dl .sum dd{font-size:16px;color:var(--grn)}
+.out.rk dl .sum dd{color:var(--red)}
+.cfoot{font-size:12px;opacity:.8;margin:12px 0 0;line-height:1.5}
+.shotbtn{background:var(--skyink)!important;color:var(--sky)!important;border-color:transparent!important;font-weight:600!important}
+@media(max-width:899px){.outs{grid-template-columns:repeat(2,minmax(0,1fr))}.out.rk{grid-column:1/-1}.half dl div{gap:6px}.half dt{font-size:12px;white-space:nowrap}.half dd{font-size:13.5px}.half .sum{flex-direction:column;align-items:stretch!important;gap:0!important}.half .sum dd{font-size:17px}.half .cond{min-height:2.9em}}
+@media(max-width:600px){.top h1{font-size:26px}.chips span{font-size:12px;padding:2px 8px}.cond{font-size:12px}.out h3{font-size:14px}.ct{font-size:12.5px}.ct th{font-size:11px;padding:5px 2px}.ct td{padding:6px 2px}.sheet{padding:10px 10px 4px}.out{padding:10px 12px}}
+body.shot>section:not(#band),body.shot .noshot{display:none!important}
+body.shot #band{min-height:100vh;padding-top:calc(env(safe-area-inset-top,0px) + 20px)}
+body.shot .shotcard{max-width:520px}
+body.shot .outs{grid-template-columns:repeat(2,minmax(0,1fr))}body.shot .out.rk{grid-column:1/-1}
+body.shot .toast{opacity:.9}
 .ucard tbody tr{position:relative;touch-action:pan-y;transition:transform .18s,opacity .18s;background:var(--panel)}
 .ucard tbody tr.sw{transition:none}
 .ucard tbody tr.sw::after{content:"← 移除";position:absolute;top:0;bottom:0;left:100%;width:var(--w,0);background:color-mix(in srgb,var(--red) 55%,var(--panel));color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;border-radius:0 8px 8px 0}
@@ -106,18 +149,23 @@ input[readonly]:focus{outline:none}
 </style>
 </head>
 <body>
-<section class="band top"><div class="wrap">
+<section class="band top" id="band"><div class="wrap shotcard">
 <div class="toprow">
-<div><h1 id="headline">FCN 試算</h1></div>
-<div class="fxbox"><div class="seg cur" id="cur"><button data-c="orig" aria-pressed="true">原幣</button><button data-c="twd" aria-pressed="false">台幣</button></div><div class="fxinfo" id="fxinfo">匯率讀取中…</div></div>
+<div><div class="eyebrow" id="c-eye">FCN 下單前試算</div><h1 id="headline">FCN 試算</h1></div>
+<div class="fxbox noshot"><div class="seg cur" id="cur"><button data-c="orig" aria-pressed="true">原幣</button><button data-c="twd" aria-pressed="false">台幣</button></div><div class="fxinfo" id="fxinfo">匯率讀取中…</div></div>
 </div>
-<p class="sub" id="subline">輸入連結標的代號，系統以今日收盤價為期初價，自動算出執行價、出場價、下限價與報酬。</p>
-<div class="kpis">
-<div class="kpi"><span id="k-maxl">持有到期可領配息</span><b id="k-max">–</b><small id="k-max2"></small></div>
-<div class="kpi"><span id="k-monl">保息期最少可領</span><b id="k-mon">–</b><small id="k-mon2"></small></div>
-<div class="kpi warn"><span>最差一檔到期跌超過就開始虧損</span><div class="kki"><div><em>不含息</em><b id="k-ki">–</b></div><div><em>含息</em><b id="k-ki2">–</b></div></div><small id="k-ki3"></small></div>
-<div class="kpi"><span id="k-netl">情境稅後淨損益</span><b id="k-net">–</b><small id="k-net2"></small></div>
+<div class="chips" id="c-chips"></div>
+<div class="sheet">
+<div class="sh-h"><span>連結標的（Worst-of）</span><span id="c-pd"></span></div>
+<table class="ct"><thead id="c-th"></thead><tbody id="c-ul"></tbody></table>
 </div>
+<div class="outs">
+<div class="out ok half"><h3><i>1</i>提前出場</h3><p class="cond" id="o1c"></p><dl id="o1"></dl></div>
+<div class="out ok half"><h3><i>2</i>持有到期</h3><p class="cond" id="o2c"></p><dl id="o2"></dl></div>
+<div class="out rk"><h3><i>3</i>到期接股</h3><p class="cond" id="o3c"></p><dl id="o3"></dl></div>
+</div>
+<p class="cfoot" id="c-foot"></p>
+<div class="btnline noshot"><button id="shotbtn" class="shotbtn">📷 截圖模式</button></div>
 </div></section>
 
 <section class="band"><div class="wrap grid">
@@ -218,7 +266,7 @@ input[readonly]:focus{outline:none}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap foot" id="foot">
-試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.7.0（2026-12-09）</span>
+試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.8.0（2026-12-09）</span>
 </div></section>
 
 <div class="toast" id="toast" role="status" hidden></div>
@@ -331,16 +379,7 @@ function calc(){
  const names=ul.filter(u=>u.t.trim()).map(u=>tick(u.t)),priced=ul.filter(u=>u.t.trim()&&px(u));
  const cpn=days=>N*c*days/B;
  const maxC=cpn(TD)-N*f;
- const ntx=v=>ccy==="TWD"||disp==="twd"?"":"・≈ "+nt(v*fx),m0=v=>money(v).split("<span")[0];
- $("k-maxl").textContent=`持有到期（${T} 個月・${TD} 天）可領配息`;
- $("k-max").innerHTML=m0(maxC);$("k-max2").textContent=`${fmt(maxC/N*100,2)}%${ntx(maxC)}`;
- const gD=minD>0?minD:30,mon=cpn(gD)-N*f;
- $("k-monl").textContent=minM>0?`保息 ${minM} 個月（${gD} 天）最少可領`:"每月（30 天）配息";
- $("k-mon").innerHTML=m0(mon);$("k-mon2").textContent=`${fmt(mon/N*100,2)}%${ntx(mon)}`;
- // 到期虧損點：不含息＝跌破執行價（EKI 為下限價與執行價較低者）；含息＝股票損失超過持有到期配息
- const cpF=maxC/N,eki=kitype==="EKI",thr0=eki?Math.min(K,KI):K,thr1=eki?Math.min(KI,K*(1-cpF)):K*(1-cpF);
- $("k-ki").textContent=`−${fmt(100-thr0,2)}%`;$("k-ki2").textContent=`−${fmt(100-thr1,2)}%`;
- $("k-ki3").textContent=nki?"無 KI：到期低於執行價即接股":`${kitype==="AKI"?"期間收盤":"到期"}跌破下限價 −${fmt(100-KI,2)}% 才會接股`;
+ fillCard({N,c,T,TD,K,KO,KI,minM,minD,mem,kitype,nki,cpn,priced,ccy,fx});
  $("lab-d").hidden=scen!=="ko";$("lab-p").hidden=scen!=="stock";$("lab-hit").hidden=!(scen==="stock"&&kitype==="AKI");
  let coupons,redeem,rows=[],desc,held=TD;
  if(scen==="ko"){const d=Math.min(Math.max(1,Math.round(num("d"))),TD),cd=Math.min(Math.max(d,minD),TD);held=d;coupons=cpn(cd);redeem=N;
@@ -362,13 +401,38 @@ function calc(){
  const gr=gross/N*100;
  $("cash").innerHTML=`<p class="note" style="margin:0 0 6px">${desc}</p>`+rows.map(r=>`<div><span>${r[0]}</span><b>${r[1]===null?r[2]:money(r[1])}</b></div>`).join("")+`<div class="tot"><span>稅前損益<span class="tw">持有 ${held} 天報酬 ${fmt(gr,2)}%｜年化 ${fmt(gr*B/held,2)}%</span></span><b class="${gross<0?"neg":"pos"}">${money(gross)}</b></div>`
   +`<p class="note">報酬率 = 稅前損益 ÷ 本金；年化 = 報酬率 × 365 ÷ 持有天數（${fmt(gr,4)}% × 365 ÷ ${held} = ${fmt(gr*B/held,2)}%）。每月以 30 天計，12 個月 = 360 天，所以「每月報酬 × 12」會比年化少 5 天的量。</p>`;
- const net=tax(),tx=gross-net;
- $("k-netl").textContent=`情境稅後淨損益（${{ko:"提前出場",full:"到期領回本金",stock:"到期接股"}[scen]}）`;
- $("k-net").innerHTML=m0(net);$("k-net2").textContent=`= 稅前 ${m0(gross).replace(/<[^>]+>/g,"")} − 稅 ${m0(tx).replace(/<[^>]+>/g,"")}`;
- $("headline").textContent=($("name").value||"FCN")+" 試算";
- $("subline").textContent=names.length?`連結 ${names.join("、")}，以今日收盤價為期初價。${TD} 天內任一檔${kitype==="AKI"?"收盤":"到期"}跌超過 ${fmt(100-KI,2)}%，就有以執行價接股的風險。`:"請輸入連結標的代號。";
+ tax();
  draw({cp:(c*TD/B-f)*100,K,KI});
 }
+
+// 截圖卡：條件、各標的價位、三種結果（含返還本金）
+function fillCard(o){
+ const {N,c,T,TD,K,KO,KI,minM,minD,mem,kitype,nki,cpn,priced,ccy,fx}=o,f4=v=>fmt(v,4),pc=v=>fmt(v,2).replace(/\.?0+$/,"")+"%";
+ const tw=ccy==="TWD"||disp==="twd",cm=v=>tw?nt(v*fx):fmt(v,2),U=tw?"":`（${ccy}）`;
+ const dl=rows=>rows.map(r=>`<div${r[2]?' class="sum"':""}><dt>${r[0]}</dt><dd>${typeof r[1]==="number"?cm(r[1])+(r[2]&&!tw?`<span class="nt">≈ ${nt(r[1]*fx)}</span>`:""):r[1]}</dd></div>`).join("");
+ const ktxt={AKI:"AKI 每日收盤觀察",EKI:"EKI 到期觀察",NKI:"無 KI"}[kitype];
+ $("headline").textContent=$("name").value||"FCN";
+ $("c-eye").textContent="FCN 下單前試算・"+new Date().toLocaleDateString("zh-TW");
+ $("c-chips").innerHTML=[`本金 <b>${ccy} ${fmt(N)}</b>`,`年化配息 <b>${pc(c*100)}</b>`,`<b>${T} 個月</b>・${TD} 天`,`保息 <b>${minM} 個月</b>`,`出場 <b>${pc(KO)}</b>${mem?"・記憶":""}`,nki?"<b>無 KI</b>":`下限 <b>${pc(KI)}</b>・${kitype}`].map(x=>`<span>${x}</span>`).join("");
+ $("c-th").innerHTML=`<tr><th>標的</th><th>期初價</th><th>出場價<small>${pc(KO)}</small></th><th>執行價<small>${pc(K)}・接股價</small></th>${nki?"":`<th>下限價<small>${pc(KI)}</small></th>`}</tr>`;
+ $("c-ul").innerHTML=priced.length?priced.map(u=>{const p=px(u);return `<tr><td>${esc(tick(u.t))}</td><td>${f4(p)}</td><td>${f4(p*KO/100)}</td><td class="kc">${f4(p*K/100)}</td>${nki?"":`<td>${f4(p*KI/100)}</td>`}</tr>`}).join(""):`<tr><td colspan="5" style="font-weight:400;color:var(--mute)">請在下方輸入連結標的代號</td></tr>`;
+ const PDs=[...new Set(priced.map(u=>(P[tick(u.t)]||{}).date).filter(Boolean))];
+ $("c-pd").textContent=PDs.length?`期初價＝${PDs.join("、")} 收盤`:"";
+ const gD=minD>0?minD:30,cMin=cpn(gD),cMax=cpn(TD);
+ $("o1c").textContent=`${mem?"每檔都曾":"所有標的同日"}收在出場價 ${pc(KO)} 以上${minM>0?`，配息至少 ${gD} 天`:""}`;
+ $("o1").innerHTML=dl([["返還本金",N],[`配息 ${gD} 天`,cMin],["合計"+U,N+cMin,1]]);
+ $("o2c").textContent=nki?`到期最差標的不低於執行價`:kitype==="AKI"?`期間沒有一檔收盤跌破下限價（或到期高於執行價）`:`到期最差標的不低於下限價`;
+ $("o2").innerHTML=dl([["返還本金",N],[`配息 ${TD} 天`,cMax],["合計"+U,N+cMax,1]]);
+ const k2=K*(1-cMax/N);
+ $("o3c").textContent=(nki?`到期最差標的低於執行價`:kitype==="AKI"?`期間任一檔收盤跌破下限價（−${pc(100-KI)}），且到期最差標的低於執行價`:`到期最差標的跌破下限價（−${pc(100-KI)}）`)+`：不返還本金，以執行價承接最差的那一檔，配息照領。`;
+ $("o3").innerHTML=dl([[`配息 ${TD} 天${U}`,cMax],...priced.map(u=>{const sp=px(u)*K/100;return [`若最差為 ${esc(tick(u.t))}`,`${fmt(N/sp,2)} 股 @ ${f4(sp)}`]}),[`扣配息後接股成本`,`約期初價 ${pc(k2)}`,1]]);
+ const q=FX[ccy];
+ $("c-foot").innerHTML=`${ccy!=="TWD"?`匯率 ${ccy}/TWD ${fmt(fx,ccy==="JPY"?4:3)}（${q&&q.rate?esc(FXSRC):"參考值"}）・`:""}試算僅供參考，未計入發行機構信用風險與交易費用，實際條件以產品說明書為準。`;
+}
+// 截圖模式：只留藍色卡片，點任一處離開
+$("shotbtn").onclick=e=>{e.stopPropagation();document.body.classList.add("shot");scrollTo(0,0);
+ $("toast").textContent="截圖模式：截完圖後點畫面任一處離開";$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,1800)};
+$("band").addEventListener("click",()=>{if(document.body.classList.contains("shot")&&$("toast").hidden)document.body.classList.remove("shot")});
 
 function tax(){
  const mode=$("taxmode").value,{N,gross,fx,held,B}=S;
