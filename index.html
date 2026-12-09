@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FCN 試算監控</title>
-<meta name="theme-color" content="#4fb3e8">
+<meta name="theme-color" content="#eef2f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FCN試算">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -67,7 +67,7 @@ td input{padding:6px 8px;font-size:15px;min-width:5.5em}
 .fxinfo b{font-weight:600}
 @media(max-width:600px){.fxbox{flex-direction:row;align-items:center;justify-content:space-between;width:100%}.fxbox .seg{flex:none;flex-wrap:nowrap}}
 .cur button{background:var(--bc);border-color:var(--bcb);color:var(--bi)}
-.cur button[aria-pressed=true]{background:var(--bi);color:#0e2443;border-color:var(--bi)}
+.cur button[aria-pressed=true]{background:var(--bi);color:#fff;border-color:var(--bi)}
 .rows div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
 .rows div b{font-variant-numeric:tabular-nums;text-align:right}
 .rows .tot{border-bottom:0;font-weight:600;font-size:17px}
@@ -97,12 +97,8 @@ input[readonly]:focus{outline:none}
 .lv.s{color:var(--mute);font-weight:400;font-size:13px}
 .ucard td input.px{max-width:9em}
 .miss{color:var(--org);font-size:12px}
-/* 截圖卡配色（#band 的 data-theme） */
-#band{--bb:var(--sky);--bi:var(--skyink);--ba:var(--skyink);--bc:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.25));--bcb:transparent;--ok:var(--grn);--rk:var(--org);--okt:var(--grn);--rkt:var(--red);background:var(--bb);color:var(--bi)}
-#band[data-theme=navy]{--bb:linear-gradient(165deg,#0e2443 0%,#173a66 100%);--bi:#f3f6fb;--ba:#d6b46e;--bc:rgba(255,255,255,.08);--bcb:rgba(255,255,255,.16);--ok:#1f5fa8;--rk:#b4683a;--okt:#16508f;--rkt:#a8492a}
-#band[data-theme=graphite]{--bb:linear-gradient(165deg,#1b2129 0%,#2b333e 100%);--bi:#eef1f4;--ba:#7fb2e0;--bc:rgba(255,255,255,.07);--bcb:rgba(255,255,255,.14);--ok:#2f6f9f;--rk:#c0763d;--okt:#245a84;--rkt:#b0542a}
-#band[data-theme=forest]{--bb:linear-gradient(165deg,#10312b 0%,#1b4a40 100%);--bi:#f1f5f2;--ba:#d8bb7a;--bc:rgba(255,255,255,.08);--bcb:rgba(255,255,255,.16);--ok:#2b7a5f;--rk:#b5683b;--okt:#1f6a50;--rkt:#a54a2a}
-#band[data-theme=mist]{--bb:linear-gradient(165deg,#eef2f7 0%,#dde5ef 100%);--bi:#14294a;--ba:#8a6a2f;--bc:#ffffff;--bcb:#cdd7e4;--ok:#1f5fa8;--rk:#b4683a;--okt:#16508f;--rkt:#a8492a}
+/* 截圖卡配色：霧白藍（使用者選定 D） */
+#band{--bb:linear-gradient(165deg,#eef2f7 0%,#dde5ef 100%);--bi:#14294a;--ba:#8a6a2f;--bc:#ffffff;--bcb:#cdd7e4;--ok:#1f5fa8;--rk:#b4683a;--okt:#16508f;--rkt:#a8492a;background:var(--bb);color:var(--bi)}
 /* 截圖卡 */
 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--ba);margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
@@ -150,7 +146,7 @@ input[readonly]:focus{outline:none}
 .out dl .sum dd{font-size:16px;color:var(--okt)}
 .out.rk dl .sum dd{color:var(--rkt)}
 .cfoot{font-size:12px;opacity:.8;margin:12px 0 0;line-height:1.5}
-.shotbtn{background:var(--ba)!important;color:#10213a!important;border-color:transparent!important;font-weight:600!important}
+.shotbtn{background:var(--bi)!important;color:#fff!important;border-color:transparent!important;font-weight:600!important}
 @media(max-width:899px){.outs{grid-template-columns:repeat(2,minmax(0,1fr))}.out.rk{grid-column:1/-1}.half dl div{gap:4px}.half dt{font-size:11.5px;white-space:nowrap}.half dd{font-size:13px;white-space:nowrap}.half .sum{flex-direction:column;align-items:stretch!important;gap:0!important}.half .sum dd{font-size:16px}}
 @media(max-width:600px){.top h1{font-size:26px}.chips span{font-size:12px;padding:2px 8px}.cond{font-size:12px}.out h3{font-size:14px}.ct{font-size:12.5px}.ct th{font-size:11px;padding:5px 2px}.ct td{padding:6px 2px}.sheet{padding:10px 10px 4px}.out{padding:10px}}
 body.shot>section:not(#band),body.shot .noshot{display:none!important}
@@ -168,7 +164,7 @@ body.shot .toast{opacity:.9}
 </style>
 </head>
 <body>
-<section class="band top" id="band" data-theme="navy"><div class="wrap shotcard">
+<section class="band top" id="band"><div class="wrap shotcard">
 <div class="toprow">
 <div><div class="eyebrow" id="c-eye">FCN 下單前試算</div><h1 id="headline">FCN 試算</h1></div>
 <div class="fxbox noshot"><div class="seg cur" id="cur"><button data-c="orig" aria-pressed="true">原幣</button><button data-c="twd" aria-pressed="false">台幣</button></div><div class="fxinfo" id="fxinfo">匯率讀取中…</div></div>
@@ -285,7 +281,7 @@ body.shot .toast{opacity:.9}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap foot" id="foot">
-試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.8.1（2026-12-09）</span>
+試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.9.0（2026-12-09）</span>
 </div></section>
 
 <div class="toast" id="toast" role="status" hidden></div>
