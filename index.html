@@ -96,6 +96,12 @@ input[readonly]:focus{outline:none}
 .lv.s{color:var(--mute);font-weight:400;font-size:13px}
 .ucard td input.px{max-width:9em}
 .miss{color:var(--org);font-size:12px}
+.ucard tbody tr{position:relative;touch-action:pan-y;transition:transform .18s,opacity .18s;background:var(--panel)}
+.ucard tbody tr.sw{transition:none}
+.ucard tbody tr.sw::after{content:"← 移除";position:absolute;top:0;bottom:0;left:100%;width:var(--w,0);background:color-mix(in srgb,var(--red) 55%,var(--panel));color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;border-radius:0 8px 8px 0}
+.ucard tbody tr.go::after{background:var(--red)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:10px;display:flex;gap:14px;align-items:center;font-size:14px;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.toast button{font:600 14px Inter,"Noto Sans TC",sans-serif;background:none;border:0;color:var(--sky);padding:6px 4px;min-height:36px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -211,9 +217,10 @@ input[readonly]:focus{outline:none}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap foot" id="foot">
-試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。
+試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.6.0（2026-12-09）</span>
 </div></section>
 
+<div class="toast" id="toast" role="status" hidden></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -239,23 +246,53 @@ document.querySelectorAll(".amt").forEach(el=>{el.value=fmtIn(el.value);el.addEv
 
 // 連結標的：只輸入代號，其餘由系統帶入
 function renderUL(){
- $("ul").innerHTML=ul.map((u,i)=>`<tr><td data-l="標的代號"><input data-t="${i}" value="${esc(u.t)}" autocapitalize="characters" autocomplete="off"></td><td data-l="現價＝期初價" id="px${i}"></td><td data-l="執行價" id="kp${i}"></td><td data-l="出場價" id="op${i}"></td><td data-l="下限價" id="ip${i}"></td></tr>`).join("");
+ $("ul").innerHTML=ul.map((u,i)=>`<tr><td data-l="標的代號"><input data-t="${i}" value="${esc(u.t)}" autocapitalize="characters" autocomplete="off" enterkeyhint="go" placeholder="代號後按 Enter"></td><td data-l="現價＝期初價" id="px${i}"></td><td data-l="執行價" id="kp${i}"></td><td data-l="出場價" id="op${i}"></td><td data-l="下限價" id="ip${i}"></td></tr>`).join("");
 }
 function fillRows(K,KO,KI,nki){
  const f4=v=>fmt(v,4);
  ul.forEach((u,i)=>{const c=$("px"+i);if(!c)return;const q=P[tick(u.t)],p=px(u);
   if(q&&q.price){c.innerHTML=`<span class="lv">${f4(p)}</span><a href="https://www.futunn.com/hk/stock/${encodeURIComponent(tick(u.t))}-US" target="_blank" rel="noopener" style="font-size:12px;color:var(--blu)">富途核對</a>`}
-  else if(!c.querySelector("input")){c.innerHTML=`<input class="px" data-m="${i}" inputmode="decimal" placeholder="輸入現價" value="${u.m||""}"><span class="miss">${u.t.trim()?"查無報價，請手動輸入":""}</span>`}
+  else if(!c.querySelector("input")){c.innerHTML=`<input class="px" data-m="${i}" inputmode="decimal" placeholder="輸入現價" value="${u.m||""}"><span class="miss">${u.t.trim()?"不在每日抓價清單，請手動輸入現價":""}</span>`}
   $("kp"+i).innerHTML=p?`<span class="lv">${f4(p*K/100)}</span>`:"–";
   $("op"+i).innerHTML=p?`<span class="lv">${f4(p*KO/100)}</span>`:"–";
   $("ip"+i).innerHTML=nki?`<span class="lv s">無 KI</span>`:p?`<span class="lv">${f4(p*KI/100)}</span><span class="lv s">−${fmt(100-KI,2)}%</span>`:"–";
  });
 }
+// 代號：打字時不查價，按 Enter（或離開欄位）才抓價
 $("ul").addEventListener("input",e=>{const t=e.target;
- if(t.dataset.t!==undefined){const i=+t.dataset.t;ul[i].t=t.value;$("px"+i).innerHTML="";calc()}
- else if(t.dataset.m!==undefined){ul[+t.dataset.m].m=parseFloat(t.value.replace(/,/g,""))||0;calc()}});
+ if(t.dataset.m!==undefined){ul[+t.dataset.m].m=parseFloat(t.value.replace(/,/g,""))||0;calc()}});
+$("ul").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.t!==undefined){e.preventDefault();e.target.blur()}});
+$("ul").addEventListener("change",e=>{const t=e.target;if(t.dataset.t!==undefined)commitTick(+t.dataset.t,t.value)});
+async function commitTick(i,v){
+ const u=ul[i];if(!u)return;v=v.trim().toUpperCase();if(v===u.t&&(P[tick(v)]||u.m))return;
+ u.t=v;u.m=0;const c=$("px"+i);c.innerHTML=v?'<span class="lv s">抓價中…</span>':"";
+ if(v&&!P[tick(v)])await loadPrices(true);
+ if($("px"+i))$("px"+i).innerHTML="";calc();
+}
 $("add").onclick=()=>{ul.push({t:"",m:0});renderUL();calc();const ins=$("ul").querySelectorAll("input[data-t]");ins[ins.length-1].focus()};
-$("del").onclick=()=>{if(ul.length>1){ul.pop();renderUL();calc()}};
+$("del").onclick=()=>{if(ul.length>1)removeRow(ul.length-1)};
+
+// 左滑移除標的（可復原）
+let undo=null,toastT=0;
+function removeRow(i){
+ const u=ul.splice(i,1)[0];if(!ul.length)ul.push({t:"",m:0});
+ undo={u,i};renderUL();calc();
+ $("toast").innerHTML=`已移除 ${esc(tick(u.t)||"空白列")}<button id="undo">復原</button>`;$("toast").hidden=false;
+ $("undo").onclick=()=>{if(!undo)return;if(ul.length===1&&!ul[0].t)ul.pop();ul.splice(Math.min(undo.i,ul.length),0,undo.u);undo=null;$("toast").hidden=true;renderUL();calc()};
+ clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").hidden=true;undo=null},5000);
+}
+{let sw=null;
+ $("ul").addEventListener("pointerdown",e=>{const tr=e.target.closest("tr");if(!tr||(e.pointerType==="mouse"&&e.target.closest("input,a")))return;
+  sw={tr,x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId}});
+ $("ul").addEventListener("pointermove",e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+  if(!sw.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return}if(dx<-10&&Math.abs(dx)>Math.abs(dy)){sw.on=true;sw.tr.classList.add("sw");try{sw.tr.setPointerCapture(e.pointerId)}catch(_){}}else return}
+  sw.dx=Math.min(0,dx);const w=sw.tr.offsetWidth;sw.tr.style.transform=`translateX(${sw.dx}px)`;sw.tr.style.setProperty("--w",-sw.dx+"px");sw.tr.classList.toggle("go",-sw.dx>w*.35)});
+ const end=e=>{if(!sw||e.pointerId!==sw.id)return;const {tr,dx,on}=sw;sw=null;if(!on)return;
+  if(-dx>tr.offsetWidth*.35&&e.type==="pointerup"){tr.classList.remove("sw");tr.style.transform="translateX(-100%)";tr.style.opacity="0";const i=[...tr.parentNode.children].indexOf(tr);setTimeout(()=>removeRow(i),180)}
+  else{tr.classList.remove("sw","go");tr.style.transform="";tr.style.removeProperty("--w")}};
+ $("ul").addEventListener("pointerup",end);$("ul").addEventListener("pointercancel",end);
+ $("ul").addEventListener("click",e=>{if(e.target.closest("tr.sw"))e.preventDefault()},true);
+}
 $("fetchp").onclick=()=>loadPrices();
 $("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;scen=b.dataset.s;[...$("seg").children].forEach(x=>x.setAttribute("aria-pressed",x===b));calc()});
 $("cur").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;disp=b.dataset.c;[...$("cur").children].forEach(x=>x.setAttribute("aria-pressed",x===b));calc()});
@@ -269,19 +306,19 @@ $("condh").addEventListener("pointerup",tap);$("foot").addEventListener("pointer
 $("hideadmin").onclick=()=>{$("admin").hidden=true};
 $("fee").addEventListener("input",()=>{try{localStorage.setItem("fcn_fee",$("fee").value)}catch(e){}});
 
-async function loadPrices(){
- $("pstat").textContent="讀取股價中…";
+async function loadPrices(quiet){
+ if(!quiet)$("pstat").textContent="讀取股價中…";
  try{const r=await fetch("prices.json?t="+Date.now());if(!r.ok)throw 0;const j=await r.json();P=j.prices||{};
   const k0=Object.keys(P)[0];PD=k0?P[k0].date:"";
   if(j.fx&&j.fx.rates){FX=j.fx.rates;FXSRC=j.fx.source||"";FXT=j.fx.time||""}
-  $("pstat").textContent=`現價為美股 ${PD} 收盤價（${j.updated} 更新）。只需輸入代號（可輸入 NVDA 或 NVDA UW），其餘由系統帶入；查無報價的代號可手動輸入現價。`;
+  $("pstat").textContent=`現價為美股 ${PD} 收盤價（${j.updated} 更新）。只需輸入代號（可輸入 NVDA 或 NVDA UW），其餘由系統帶入；查無報價的代號可手動輸入現價。手機可左滑移除標的。`;
  }catch(e){$("pstat").textContent="目前讀不到股價檔，請在現價欄手動輸入。"}
- renderUL();calc();
+ if(!quiet){renderUL();calc()}
 }
 
 function calc(){
  const ccy=$("ccy").value,q=FX[ccy],fx=ccy==="TWD"?1:(q&&q.rate||FXREF[ccy]||1);
- $("fxinfo").innerHTML=ccy==="TWD"?"台幣計價，免換匯":(q&&q.rate?`${ccy}/TWD <b>${fmt(fx,ccy==="JPY"?4:3)}</b><br>${esc(FXSRC)}・${esc(FXT)}`:`${ccy}/TWD <b>${fx}</b>（參考值，尚無公開匯率）`);
+ $("fxinfo").innerHTML=ccy==="TWD"?"台幣計價，免換匯":(q&&q.rate?`${ccy}/TWD <b>${fmt(fx,ccy==="JPY"?4:3)}</b><br>${esc(FXSRC)}`:`${ccy}/TWD <b>${fx}</b>（參考值，尚無公開匯率）`);
  S.ccy=ccy;S.fx=fx;
  const B=365; // 計息基礎固定 實際天數/365
  const N=num("N"),c=num("cpn")/100,T=Math.max(1,num("T")),K=num("K"),KO=num("KO"),minM=num("minM"),mem=$("mem").value==="1",f=num("fee")/100;

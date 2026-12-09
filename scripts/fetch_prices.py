@@ -3,7 +3,7 @@
 富途牛牛網頁會對伺服器端連線做機器人驗證，GitHub Actions 讀不到股價，
 因此自動更新改用 Yahoo Finance（備援 Nasdaq）；頁面上每檔標的附富途連結供人工核對。
 """
-import datetime, json, time, urllib.request
+import datetime, json, re, time, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,62 +38,140 @@ def nasdaq(t):
     return float(p), j["data"]["primaryData"].get("lastTradeTimestamp", "")
 
 
-def fx_bot():
-    """台灣銀行牌告匯率 CSV：取即期買入/賣出的中價（1 外幣 = ? 台幣）。"""
-    req = urllib.request.Request("https://rate.bot.com.tw/xrt/flcsv/0/day", headers={"User-Agent": UA_B})
+TW = datetime.timezone(datetime.timedelta(hours=8))
+FX_CCY = ("USD", "EUR", "JPY", "HKD", "GBP", "AUD", "CNY")
+CBC_SET = "7232"  # 政府資料開放平臺：中央銀行「銀行間市場新臺幣對美元收盤匯率」（日資料 FTDOpenData_Day）
+CBC_TRY = [  # 平臺查不到下載網址時，直接嘗試的央行網址
+    "https://cpx.cbc.gov.tw/API/DataAPI/Get?FileName=FTDOpenData_Day",
+]
+
+
+def get_raw(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA_B, "Accept": "application/json,text/csv,*/*"})
     raw = urllib.request.urlopen(req, timeout=30).read()
-    try:
-        text = raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = raw.decode("big5", "replace")
-    out = {}
-    for line in text.splitlines():
-        r = [c.strip().strip('"').strip() for c in line.split(",")]
-        ccy = r[0][:3].upper() if r else ""
-        if len(r) < 15 or ccy not in FX_CCY:
-            continue
-        i = r.index("本行賣出") if "本行賣出" in r else 11
+    for enc in ("utf-8-sig", "big5"):
         try:
-            buy, sell = float(r[3]), float(r[i + 2])
-        except ValueError:
-            continue
-        if buy > 0 and sell > 0:
-            out[ccy] = {"rate": round((buy + sell) / 2, 4), "buy": buy, "sell": sell}
-    if "USD" not in out:
-        raise ValueError("no USD; head=" + repr(text[:300]))
-    return out, "台灣銀行即期中價"
-
-
-def fx_taifex():
-    """臺灣期貨交易所 OpenAPI 每日外幣參考匯率（台銀網站會對伺服器端連線做機器人驗證，故不用）。"""
-    j = get_json("https://openapi.taifex.com.tw/v1/DailyForeignExchangeRates")
-    row = sorted(j, key=lambda r: str(r.get("Date", "")))[-1]
-    f = lambda k: float(str(row[k]).replace(",", ""))
-    usd = f("USD/NTD")
-    out = {"USD": {"rate": round(usd, 4)}}
-    for c, k, inv in (("EUR", "EUR/USD", 0), ("JPY", "USD/JPY", 1), ("HKD", "USD/HKD", 1),
-                      ("GBP", "GBP/USD", 0), ("AUD", "AUD/USD", 0), ("CNY", "RMB/NTD", 2)):
-        try:
-            v = f(k)
-            out[c] = {"rate": round(v if inv == 2 else (usd / v if inv else usd * v), 4)}
-        except Exception:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
             pass
-    return out, f"臺灣期貨交易所 {row.get('Date', '')}"
+    return raw.decode("utf-8", "replace")
+
+
+DATE_RE = re.compile(r"(\d{3,4})[-/.年]?(\d{1,2})[-/.月]?(\d{1,2})")
+
+
+def to_date(s):
+    s = str(s).strip()
+    if s.isdigit() and len(s) in (7, 8):  # 1151208 或 20261208
+        s = f"{s[:-4]}-{s[-4:-2]}-{s[-2:]}"
+    m = DATE_RE.search(s)
+    if not m:
+        return None
+    y, mo, d = int(m[1]), int(m[2]), int(m[3])
+    if y < 1911:
+        y += 1911  # 民國年
+    try:
+        return datetime.date(y, mo, d)
+    except ValueError:
+        return None
+
+
+def pairs(obj):
+    """從任意 JSON/CSV 結構找出 (日期, 新臺幣/美元匯率) 配對。"""
+    out = []
+    def rec(cells):
+        d = next((x for x in (to_date(c) for c in cells) if x and 2000 < x.year < 2100), None)
+        vals = []
+        for c in cells:
+            try:
+                v = float(str(c).replace(",", ""))
+            except ValueError:
+                continue
+            if 20 < v < 50:
+                vals.append(v)
+        if d and vals:
+            out.append((d, vals[0]))
+    def walk(o):
+        if isinstance(o, dict):
+            if any(isinstance(v, (str, int, float)) for v in o.values()):
+                rec(list(o.values()))
+            for v in o.values():
+                if isinstance(v, (dict, list)):
+                    walk(v)
+        elif isinstance(o, list):
+            if o and all(not isinstance(x, (dict, list)) for x in o):
+                rec(o)
+            else:
+                for v in o:
+                    walk(v)
+    walk(obj)
+    return out
+
+
+def parse_any(text):
+    try:
+        return pairs(json.loads(text))
+    except ValueError:
+        return pairs([[c.strip().strip('"') for c in line.split(",")] for line in text.splitlines()])
+
+
+def cbc_urls():
+    urls = []
+    try:
+        j = json.loads(get_raw(f"https://data.gov.tw/api/v2/rest/dataset/{CBC_SET}"))
+        for d in (j.get("result") or j).get("distribution", []):
+            u = d.get("resourceDownloadUrl") or d.get("downloadURL")
+            if u:
+                urls.append(u)
+        print("data.gov.tw urls", urls)
+    except Exception as e:
+        print("data.gov.tw:", e)
+    return urls + [u for u in CBC_TRY if u not in urls]
+
+
+def fx_cbc():
+    """中央銀行公布的新臺幣對美元銀行間收盤匯率（每營業日 16:00–17:00 公布）；
+    其他幣別 = 央行美元收盤匯率 × 國際交叉匯率。"""
+    best = None
+    for u in cbc_urls():
+        try:
+            text = get_raw(u)
+            ps = parse_any(text)
+            if not ps:
+                print("cbc no data:", u, repr(text[:200]))
+                continue
+            d, v = max(ps)
+            if not best or d > best[0]:
+                best = (d, v)
+            if best[0] >= datetime.datetime.now(TW).date() - datetime.timedelta(days=7):
+                break
+        except Exception as e:
+            print("cbc", u, e)
+    if not best:
+        raise ValueError("央行匯率抓取失敗")
+    d, usd = best
+    out = {"USD": {"rate": round(usd, 4)}}
+    try:
+        r = get_json("https://open.er-api.com/v6/latest/USD")["rates"]
+        for c in FX_CCY[1:]:
+            if c in r:
+                out[c] = {"rate": round(usd / r[c], 4)}
+    except Exception as e:
+        print("cross:", e)
+    return out, f"中央銀行 {d:%Y/%m/%d} 收盤"
 
 
 def fx_er():
-    j = get_json("https://open.er-api.com/v6/latest/USD")
-    r = j["rates"]
-    return {c: {"rate": round(r["TWD"] / r[c], 4)} for c in FX_CCY if c in r}, "ExchangeRate-API（國際匯率）"
+    r = get_json("https://open.er-api.com/v6/latest/USD")["rates"]
+    return {c: {"rate": round(r["TWD"] / r[c], 4)} for c in FX_CCY if c in r}, "國際匯率（央行資料暫缺）"
 
 
-FX_CCY = ("USD", "EUR", "JPY", "HKD", "GBP", "AUD", "CNY")
 try:
     old_fx = json.loads(OUT.read_text(encoding="utf-8")).get("fx", {})
 except Exception:
     old_fx = {}
 fx = {}
-for fn in (fx_taifex, fx_bot, fx_er):
+for fn in (fx_cbc, fx_er):
     try:
         rates, src = fn()
         fx = {"source": src, "time": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime("%Y/%m/%d %H:%M"),
