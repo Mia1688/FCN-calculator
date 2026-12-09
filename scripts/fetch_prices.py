@@ -64,10 +64,27 @@ def fx_bot():
     return out, "台灣銀行即期中價"
 
 
+def fx_taifex():
+    """臺灣期貨交易所 OpenAPI 每日外幣參考匯率（台銀網站會對伺服器端連線做機器人驗證，故不用）。"""
+    j = get_json("https://openapi.taifex.com.tw/v1/DailyForeignExchangeRates")
+    row = sorted(j, key=lambda r: str(r.get("Date", "")))[-1]
+    f = lambda k: float(str(row[k]).replace(",", ""))
+    usd = f("USD/NTD")
+    out = {"USD": {"rate": round(usd, 4)}}
+    for c, k, inv in (("EUR", "EUR/USD", 0), ("JPY", "USD/JPY", 1), ("HKD", "USD/HKD", 1),
+                      ("GBP", "GBP/USD", 0), ("AUD", "AUD/USD", 0), ("CNY", "RMB/NTD", 2)):
+        try:
+            v = f(k)
+            out[c] = {"rate": round(v if inv == 2 else (usd / v if inv else usd * v), 4)}
+        except Exception:
+            pass
+    return out, f"臺灣期貨交易所 {row.get('Date', '')}"
+
+
 def fx_er():
     j = get_json("https://open.er-api.com/v6/latest/USD")
     r = j["rates"]
-    return {c: {"rate": round(r["TWD"] / r[c], 4)} for c in FX_CCY if c in r}, "ExchangeRate-API"
+    return {c: {"rate": round(r["TWD"] / r[c], 4)} for c in FX_CCY if c in r}, "ExchangeRate-API（國際匯率）"
 
 
 FX_CCY = ("USD", "EUR", "JPY", "HKD", "GBP", "AUD", "CNY")
@@ -76,7 +93,7 @@ try:
 except Exception:
     old_fx = {}
 fx = {}
-for fn in (fx_bot, fx_er):
+for fn in (fx_taifex, fx_bot, fx_er):
     try:
         rates, src = fn()
         fx = {"source": src, "time": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime("%Y/%m/%d %H:%M"),
