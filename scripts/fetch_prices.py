@@ -38,6 +38,47 @@ def nasdaq(t):
     return float(p), j["data"]["primaryData"].get("lastTradeTimestamp", "")
 
 
+def fx_bot():
+    """台灣銀行牌告匯率 CSV：取即期買入/賣出的中價（1 外幣 = ? 台幣）。"""
+    req = urllib.request.Request("https://rate.bot.com.tw/xrt/flcsv/0/day", headers={"User-Agent": UA_B})
+    rows = [r.split(",") for r in urllib.request.urlopen(req, timeout=30).read().decode("utf-8-sig").splitlines()]
+    out = {}
+    for r in rows:
+        if len(r) < 15 or r[0].strip() not in FX_CCY:
+            continue
+        i = r.index("本行賣出") if "本行賣出" in r else 12
+        buy, sell = float(r[3]), float(r[i + 2])
+        if buy > 0 and sell > 0:
+            out[r[0].strip()] = {"rate": round((buy + sell) / 2, 4), "buy": buy, "sell": sell}
+    if "USD" not in out:
+        raise ValueError("no USD")
+    return out, "台灣銀行即期中價"
+
+
+def fx_er():
+    j = get_json("https://open.er-api.com/v6/latest/USD")
+    r = j["rates"]
+    return {c: {"rate": round(r["TWD"] / r[c], 4)} for c in FX_CCY if c in r}, "ExchangeRate-API"
+
+
+FX_CCY = ("USD", "EUR", "JPY", "HKD", "GBP", "AUD", "CNY")
+try:
+    old_fx = json.loads(OUT.read_text(encoding="utf-8")).get("fx", {})
+except Exception:
+    old_fx = {}
+fx = {}
+for fn in (fx_bot, fx_er):
+    try:
+        rates, src = fn()
+        fx = {"source": src, "time": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime("%Y/%m/%d %H:%M"),
+              "rates": rates}
+        break
+    except Exception as e:
+        print(f"fx {fn.__name__}: {e}")
+else:
+    fx = old_fx
+print("fx", fx.get("source"), fx.get("rates", {}).get("USD"))
+
 prices, ok, used = {}, 0, {}
 for t in tickers:
     for name, fn in (("yahoo", yahoo), ("nasdaq", nasdaq)):
@@ -57,7 +98,7 @@ print("sources", used)
 
 now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
 OUT.write_text(json.dumps({"updated": now.strftime("%Y/%m/%d %H:%M"), "source": "/".join(used) or "none",
-                           "prices": prices}, ensure_ascii=False, indent=1), encoding="utf-8")
+                           "fx": fx, "prices": prices}, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"updated {ok}/{len(tickers)}")
 if ok == 0:
     raise SystemExit("沒有抓到任何股價")

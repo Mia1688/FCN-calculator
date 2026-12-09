@@ -61,6 +61,10 @@ td input{padding:6px 8px;font-size:15px;min-width:5.5em}
 .seg button,.btnline button{font:500 14px Inter,"Noto Sans TC",sans-serif;padding:8px 12px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .cur{margin:0}
+.fxbox{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.fxinfo{font-size:13px;opacity:.85;text-align:right;font-variant-numeric:tabular-nums}
+.fxinfo b{font-weight:600}
+@media(max-width:600px){.fxbox{flex-direction:row;align-items:center;justify-content:space-between;width:100%}.fxbox .seg{flex:none;flex-wrap:nowrap}}
 .cur button{background:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.25));border-color:transparent;color:var(--skyink)}
 .cur button[aria-pressed=true]{background:var(--skyink);color:var(--sky)}
 .rows div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -98,7 +102,7 @@ input[readonly]:focus{outline:none}
 <section class="band top"><div class="wrap">
 <div class="toprow">
 <div><h1 id="headline">FCN 試算</h1></div>
-<div class="seg cur" id="cur"><button data-c="orig" aria-pressed="true">原幣</button><button data-c="twd" aria-pressed="false">台幣</button></div>
+<div class="fxbox"><div class="seg cur" id="cur"><button data-c="orig" aria-pressed="true">原幣</button><button data-c="twd" aria-pressed="false">台幣</button></div><div class="fxinfo" id="fxinfo">匯率讀取中…</div></div>
 </div>
 <p class="sub" id="subline">輸入連結標的代號，系統以今日收盤價為期初價，自動算出執行價、出場價、下限價與報酬。</p>
 <div class="kpis">
@@ -117,15 +121,13 @@ input[readonly]:focus{outline:none}
 <label>客戶 / 商品代號<input id="name" value="範例客戶｜FCN090M"></label>
 <label>幣別<select id="ccy"><option>USD</option><option>TWD</option><option>EUR</option><option>JPY</option></select></label>
 <label>名目本金<input id="N" class="amt" inputmode="decimal" value="200,000"></label>
-<label id="lab-fx">匯率（1 外幣 = ? 台幣）<input id="fx" inputmode="decimal" value="32.0"></label>
 <label>年化配息率 %<input id="cpn" type="number" value="14" step="0.5"></label>
-<label>計息基礎<select id="basis"><option value="360">實際天數/360</option><option value="365">實際天數/365</option></select></label>
 <label>天期（月）<input id="T" type="number" value="9" min="1" max="36"></label>
 <label>計息天數（自動）<input id="TD" readonly tabindex="-1"></label>
 <label>執行價 %<input id="K" type="number" value="65.39" step="0.01"></label>
 <label>出場價 KO %<input id="KO" type="number" value="95" step="0.01"></label>
-<label>下限價 KI %<input id="KI" type="number" value="55" step="0.01"></label>
-<label>下限價類型<select id="kitype"><option value="AKI">每日觀察 AKI</option><option value="EKI">到期觀察 EKI</option></select></label>
+<label id="lab-ki">下限價 KI %<input id="KI" type="number" value="55" step="0.01"></label>
+<label>下限價類型<select id="kitype"><option value="AKI">每日觀察 AKI</option><option value="EKI">到期觀察 EKI</option><option value="NKI">無 KI</option></select></label>
 <label>保息期數（月）<input id="minM" type="number" value="1" min="0"></label>
 <label>記憶條件（出場）<select id="mem"><option value="1">每日記憶</option><option value="0">無記憶</option></select></label>
 </div>
@@ -209,7 +211,7 @@ input[readonly]:focus{outline:none}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap foot" id="foot">
-試算結果為說明用途，以今日收盤價為期初價，配息依天數計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。
+試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。
 </div></section>
 
 <script>
@@ -217,6 +219,8 @@ input[readonly]:focus{outline:none}
 const $=id=>document.getElementById(id);
 const SAMPLE=["AMD UW","NVDA UW","TSLA UW"];
 const BR=[[610000,.05],[1380000,.12],[2770000,.20],[5190000,.30],[Infinity,.40]];
+let FX={},FXSRC="",FXT="";
+const FXREF={USD:32,EUR:37,JPY:.21};
 let ul=SAMPLE.map(t=>({t,m:0})),P={},PD="",scen="ko",disp="orig",S={};
 const tick=n=>String(n).trim().toUpperCase().replace(/\s+(UW|UN|UQ|UA|UP|US)$/,"");
 const num=id=>parseFloat(String($(id).value).replace(/,/g,""))||0;
@@ -237,14 +241,14 @@ document.querySelectorAll(".amt").forEach(el=>{el.value=fmtIn(el.value);el.addEv
 function renderUL(){
  $("ul").innerHTML=ul.map((u,i)=>`<tr><td data-l="標的代號"><input data-t="${i}" value="${esc(u.t)}" autocapitalize="characters" autocomplete="off"></td><td data-l="現價＝期初價" id="px${i}"></td><td data-l="執行價" id="kp${i}"></td><td data-l="出場價" id="op${i}"></td><td data-l="下限價" id="ip${i}"></td></tr>`).join("");
 }
-function fillRows(K,KO,KI){
+function fillRows(K,KO,KI,nki){
  const f4=v=>fmt(v,4);
  ul.forEach((u,i)=>{const c=$("px"+i);if(!c)return;const q=P[tick(u.t)],p=px(u);
   if(q&&q.price){c.innerHTML=`<span class="lv">${f4(p)}</span><a href="https://www.futunn.com/hk/stock/${encodeURIComponent(tick(u.t))}-US" target="_blank" rel="noopener" style="font-size:12px;color:var(--blu)">富途核對</a>`}
   else if(!c.querySelector("input")){c.innerHTML=`<input class="px" data-m="${i}" inputmode="decimal" placeholder="輸入現價" value="${u.m||""}"><span class="miss">${u.t.trim()?"查無報價，請手動輸入":""}</span>`}
   $("kp"+i).innerHTML=p?`<span class="lv">${f4(p*K/100)}</span>`:"–";
   $("op"+i).innerHTML=p?`<span class="lv">${f4(p*KO/100)}</span>`:"–";
-  $("ip"+i).innerHTML=p?`<span class="lv">${f4(p*KI/100)}</span><span class="lv s">−${fmt(100-KI,2)}%</span>`:"–";
+  $("ip"+i).innerHTML=nki?`<span class="lv s">無 KI</span>`:p?`<span class="lv">${f4(p*KI/100)}</span><span class="lv s">−${fmt(100-KI,2)}%</span>`:"–";
  });
 }
 $("ul").addEventListener("input",e=>{const t=e.target;
@@ -269,19 +273,23 @@ async function loadPrices(){
  $("pstat").textContent="讀取股價中…";
  try{const r=await fetch("prices.json?t="+Date.now());if(!r.ok)throw 0;const j=await r.json();P=j.prices||{};
   const k0=Object.keys(P)[0];PD=k0?P[k0].date:"";
+  if(j.fx&&j.fx.rates){FX=j.fx.rates;FXSRC=j.fx.source||"";FXT=j.fx.time||""}
   $("pstat").textContent=`現價為美股 ${PD} 收盤價（${j.updated} 更新）。只需輸入代號（可輸入 NVDA 或 NVDA UW），其餘由系統帶入；查無報價的代號可手動輸入現價。`;
  }catch(e){$("pstat").textContent="目前讀不到股價檔，請在現價欄手動輸入。"}
  renderUL();calc();
 }
 
 function calc(){
- const ccy=$("ccy").value,fx=ccy==="TWD"?1:(num("fx")||1);
+ const ccy=$("ccy").value,q=FX[ccy],fx=ccy==="TWD"?1:(q&&q.rate||FXREF[ccy]||1);
+ $("fxinfo").innerHTML=ccy==="TWD"?"台幣計價，免換匯":(q&&q.rate?`${ccy}/TWD <b>${fmt(fx,ccy==="JPY"?4:3)}</b><br>${esc(FXSRC)}・${esc(FXT)}`:`${ccy}/TWD <b>${fx}</b>（參考值，尚無公開匯率）`);
  S.ccy=ccy;S.fx=fx;
- const N=num("N"),c=num("cpn")/100,T=Math.max(1,num("T")),B=+$("basis").value,K=num("K"),KO=num("KO"),KI=num("KI"),minM=num("minM"),mem=$("mem").value==="1",f=num("fee")/100;
- const kitype=$("kitype").value,TD=mdays(T),minD=mdays(minM);
- $("lab-fx").hidden=ccy==="TWD";
+ const B=365; // 計息基礎固定 實際天數/365
+ const N=num("N"),c=num("cpn")/100,T=Math.max(1,num("T")),K=num("K"),KO=num("KO"),minM=num("minM"),mem=$("mem").value==="1",f=num("fee")/100;
+ let KI=num("KI");
+ const kitype=$("kitype").value,TD=mdays(T),minD=mdays(minM),nki=kitype==="NKI";
+ $("lab-ki").hidden=nki;if(nki)KI=K;
  $("TD").value=`${fmt(TD)} 天`;
- fillRows(K,KO,KI);
+ fillRows(K,KO,KI,nki);
  const names=ul.filter(u=>u.t.trim()).map(u=>tick(u.t)),priced=ul.filter(u=>u.t.trim()&&px(u));
  const cpn=days=>N*c*days/B;
  const maxC=cpn(TD)-N*f;
@@ -294,16 +302,16 @@ function calc(){
  if(scen==="ko"){const d=Math.min(Math.max(1,Math.round(num("d"))),TD),cd=Math.min(Math.max(d,minD),TD);held=d;coupons=cpn(cd);redeem=N;
   desc=`第 ${d} 天${mem?"，每檔都曾":"所有標的同時"}收在出場價（${KO}%）以上，提前出場`+(cd>d?`；未滿保息 ${minM} 個月，以 ${cd} 天計息`:"");
   rows=[[`配息（${cd} 天 × ${fmt(c*100,2)}% / ${B}）`,coupons],["返還本金",N]];}
- else if(scen==="full"){coupons=cpn(TD);redeem=N;desc=`持有 ${TD} 天到期，沒有跌破下限價（或到期高於執行價），領回 100% 本金`;
+ else if(scen==="full"){coupons=cpn(TD);redeem=N;desc=`持有 ${TD} 天到期，${nki?"到期不低於執行價":"沒有跌破下限價（或到期高於執行價）"}，領回 100% 本金`;
   rows=[[`配息（${TD} 天）`,coupons],["返還本金",N]];}
  else{const p=num("p");coupons=cpn(TD);
-  const hit=kitype==="EKI"?p<KI:($("kihit").checked||p<KI);
+  const hit=kitype!=="AKI"?p<KI:($("kihit").checked||p<KI);
   if(hit&&p<K){redeem=N*(p/K);
-   desc=`最差標的到期剩 ${fmt(p,1)}%，${p<KI?"已跌破下限價":"期間曾跌破下限價"}且低於執行價，以執行價接股（實際承接哪一檔，看到期時誰表現最差）`;
+   desc=`最差標的到期剩 ${fmt(p,1)}%，${nki?"低於執行價":(p<KI?"已跌破下限價":"期間曾跌破下限價")+"且低於執行價"}，以執行價接股（實際承接哪一檔，看到期時誰表現最差）`;
    rows=[[`配息（${TD} 天）`,coupons]];
    priced.forEach(u=>{const sp=px(u)*K/100;rows.push([`若最差為 ${esc(tick(u.t))}：承接股數`,null,`${fmt(N/sp,2)} 股 @ ${fmt(sp,4)}`])});
    rows.push(["股票到期市值",redeem]);}
-  else{redeem=N;desc=kitype==="EKI"?`到期剩 ${fmt(p,1)}%，仍高於下限價，領回本金`:`到期剩 ${fmt(p,1)}%，期間沒跌破下限價（或高於執行價），領回本金`;rows=[[`配息（${TD} 天）`,coupons],["返還本金",N]];}
+  else{redeem=N;desc=nki?`到期剩 ${fmt(p,1)}%，不低於執行價，領回本金`:kitype==="EKI"?`到期剩 ${fmt(p,1)}%，仍高於下限價，領回本金`:`到期剩 ${fmt(p,1)}%，期間沒跌破下限價（或高於執行價），領回本金`;rows=[[`配息（${TD} 天）`,coupons],["返還本金",N]];}
  }
  const gross=coupons+redeem-N-N*f;
  Object.assign(S,{N,gross,held,B});
@@ -350,7 +358,7 @@ function draw(o){
  if(o)last=o;if(!last)return;
  const {cp,K,KI}=last,W=s.clientWidth,H=s.clientHeight;if(!W)return;
  const m={l:46,r:14,t:16,b:50},x0=30,x1=130;
- const eki=$("kitype").value==="EKI";
+ const kt=$("kitype").value,eki=kt!=="AKI";
  const loss=p=>cp+(p/K-1)*100,ret=p=>p<KI&&p<K?loss(p):cp;
  const ys=[];for(let p=x0;p<=x1;p+=0.5)ys.push(ret(p));
  const y0=Math.min(-60,Math.floor(Math.min(...ys)/10)*10),y1=Math.max(20,Math.ceil(cp/5)*5+5);
@@ -361,14 +369,14 @@ function draw(o){
  for(let p=x0;p<=x1;p+=step)g+=`<text x="${X(p)}" y="${H-30}" text-anchor="middle">${p}%</text>`;
  g+=`<text x="${(m.l+W-m.r)/2}" y="${H-8}" text-anchor="middle">最差標的到期表現（期初價 = 100%）</text>`;
  g+=`<rect x="${m.l}" y="${Y(0)}" width="${W-m.l-m.r}" height="${Y(y0)-Y(0)}" fill="var(--red)" opacity=".06"/>`;
- g+=`<text x="${W-m.r-6}" y="${Y(cp)+(W<520?-8:20)}" text-anchor="end" style="fill:var(--blu);font-weight:600">${W<520?"":"沒碰到下限價："}領全部配息 +${cp.toFixed(1)}%</text>`;
+ g+=`<text x="${W-m.r-6}" y="${Y(cp)+(W<520?-8:20)}" text-anchor="end" style="fill:var(--blu);font-weight:600">${W<520?"":kt==="NKI"?"到期不低於執行價：":"沒碰到下限價："}領全部配息 +${cp.toFixed(1)}%</text>`;
  g+=`<text x="${X(K)+8}" y="${Y(0)+20}" style="fill:var(--red)">0% 以下＝賠錢</text>`;
  if(!eki){let dp="";for(let p=KI;p<=K;p+=0.5)dp+=(p===KI?"M":"L")+X(p).toFixed(1)+","+Y(loss(p)).toFixed(1);g+=`<path d="${dp}" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4"/>`;}
  const vl=(p,lab,col,dy)=>`<line x1="${X(p)}" x2="${X(p)}" y1="${m.t}" y2="${H-m.b}" stroke="${col}" stroke-dasharray="4 4"/><text x="${X(p)+4}" y="${Y(y0)-8-dy}" style="fill:${col}">${lab}</text>`;
- s.innerHTML=g+vl(KI,"下限 "+KI+"%","var(--org)",X(K)-X(KI)<90?20:0)+(K!==KI?vl(K,"執行 "+K+"%","var(--mute)",0):"")+
+ s.innerHTML=g+vl(KI,(kt==="NKI"?"執行 ":"下限 ")+KI+"%","var(--org)",X(K)-X(KI)<90?20:0)+(K!==KI?vl(K,"執行 "+K+"%","var(--mute)",0):"")+
  `<path d="${path}" fill="none" stroke="var(--sky)" stroke-width="3.5"/><circle cx="${X(100)}" cy="${Y(cp)}" r="7" fill="var(--org)" stroke="var(--panel)" stroke-width="3"/>`+
  `<text x="${X(100)}" y="${Y(cp)+(W<520?24:-12)}" text-anchor="middle" style="fill:var(--ink);font-weight:600">今天 100%</text>`;
- $("charttitle").textContent=`持有到期最多賺 ${cp.toFixed(1)}%，跌破下限價才可能虧`;
+ $("charttitle").textContent=`持有到期最多賺 ${cp.toFixed(1)}%，${kt==="NKI"?"到期低於執行價":"跌破下限價"}才可能虧`;
 }
 const ro=new ResizeObserver(()=>draw());ro.observe(s);
 renderUL();calc();loadPrices();
