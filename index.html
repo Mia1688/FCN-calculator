@@ -157,8 +157,9 @@ input[readonly]:focus{outline:none}
 .out dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .out dd .tw{font-weight:400}
 .out dl .sum{border-top:1px solid var(--ink);border-bottom:0;margin-top:2px;padding-top:6px}
-.out dl .sum dt{color:var(--ink);font-weight:600}
-.out dl .sum dd{font-size:16px;color:var(--okt)}
+.out dl .sum dt{color:var(--ink);font-weight:700}
+.out dl .sum dd{font-size:16px;font-weight:800;color:var(--okt)}
+.out dl .sum dd .nt{font-weight:500}
 .out.rk dl .sum dd{color:var(--rkt)}
 .cfoot{font-size:12px;opacity:.8;margin:12px 0 0;line-height:1.5}
 .shotbtn{background:var(--bi)!important;color:#fff!important;border-color:transparent!important;font-weight:600!important}
@@ -170,6 +171,7 @@ body.shot #band{height:100vh;height:100dvh;overflow:hidden;padding-top:calc(env(
 body.shot .shotcard{max-width:none;margin:0;transform-origin:top left}
 body.shot .outs{grid-template-columns:repeat(2,minmax(0,1fr))}body.shot .out.rk{grid-column:1/-1}
 body.shot .toast{opacity:.9}
+body.shot .toprow{flex-wrap:nowrap;align-items:flex-start}body.shot .top h1{font-size:30px}body.shot .fxbox{width:auto;flex:none;margin-left:auto}body.shot .cur button{min-height:32px;padding:5px 10px;font-size:13px}
 body.shot #band{--mute:#4a5a70}
 body.shot .sl-l{display:none}
 body.shot .slide,body.shot .fixd{height:28px}
@@ -180,7 +182,7 @@ body.shot .ct td{padding-top:4px;padding-bottom:4px}body.shot .ct th{padding-top
 body.shot .chips.cb span{padding:4px 10px}body.shot .chips.cb{gap:6px}
 body.shot .out{padding-top:8px;padding-bottom:8px}body.shot .out dl div{padding:3px 0}
 body.shot .half .sum{flex-direction:row!important;align-items:baseline!important;flex-wrap:wrap;justify-content:space-between}
-body.shot .half .sum dd{text-align:right}body.shot .half .sum .nt{display:block}
+body.shot .half .sum dd{text-align:right;flex:1 0 auto}body.shot .half .sum .nt{display:block}
 .ucard tbody tr{position:relative;touch-action:pan-y;transition:transform .18s,opacity .18s;background:var(--panel)}
 .ucard tbody tr.sw{transition:none}
 .ucard tbody tr.sw::after{content:"← 移除";position:absolute;top:0;bottom:0;left:100%;width:var(--w,0);background:color-mix(in srgb,var(--red) 55%,var(--panel));color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;border-radius:0 8px 8px 0}
@@ -193,11 +195,11 @@ body.shot .half .sum dd{text-align:right}body.shot .half .sum .nt{display:block}
 <section class="band top" id="band"><div class="wrap shotcard">
 <div class="toprow">
 <div><div class="eyebrow" id="c-eye">FCN 下單前試算</div><h1 id="headline">FCN 試算</h1></div>
-<div class="fxbox noshot"><div class="seg cur" id="cur"><button data-c="orig" aria-pressed="true">原幣</button><button data-c="twd" aria-pressed="false">台幣</button></div><div class="fxw"><div class="fxinfo" id="fxinfo">匯率讀取中…</div><div class="vtag" id="vtag"></div></div></div>
+<div class="fxbox"><div class="seg cur" id="cur"><button data-c="orig" aria-pressed="true">原幣</button><button data-c="twd" aria-pressed="false">台幣</button></div><div class="fxw noshot"><div class="fxinfo" id="fxinfo">匯率讀取中…</div><div class="vtag" id="vtag"></div></div></div>
 </div>
 <div class="chips cb" id="c-chips"></div>
 <div class="outs">
-<div class="out ok half"><h3><i>1</i>提前出場<button class="info" aria-label="提前出場條件說明" aria-expanded="false">!</button></h3><p class="cond" id="o1c"></p><div class="fixd"><span id="o1fx">保息 30 天・金額固定</span></div><dl id="o1"></dl></div>
+<div class="out ok half"><h3><i>1</i>提前出場<button class="info" aria-label="提前出場條件說明" aria-expanded="false">!</button></h3><p class="cond" id="o1c"></p><div class="fixd"><span id="o1fx">保息 1 個月・金額固定</span></div><dl id="o1"></dl></div>
 <div class="out ok half"><h3><i>2</i><span id="o2t">持有到期</span><button class="info" aria-label="持有到期條件說明" aria-expanded="false">!</button></h3><p class="cond" id="o2c"></p><div class="slide"><input type="range" id="hd" aria-label="持有天數"><div class="sl-l"><span id="hdmin"></span><span>拖曳看配息</span><span id="hdmax"></span></div></div><dl id="o2"></dl></div>
 <div class="out rk"><h3><i>3</i>到期接股<button class="info" aria-label="到期接股條件說明" aria-expanded="false">!</button></h3><p class="cond" id="o3c"></p><dl id="o3"></dl><div class="shr" id="o3s"></div><dl id="o3b"></dl></div>
 </div>
@@ -319,7 +321,7 @@ const $=id=>document.getElementById(id);
 const SAMPLE=["AMD UW","NVDA UW","TSLA UW"];
 const BR=[[610000,.05],[1380000,.12],[2770000,.20],[5190000,.30],[Infinity,.40]];
 // 版號：每次修改都要同步更新這裡與 version.json
-const VER="1.11.0",VDATE="2026-12-09";
+const VER="1.12.0",VDATE="2026-12-09";
 let FX={},FXSRC="",FXT="";
 const FXREF={USD:32,EUR:37,JPY:.21};
 let ul=SAMPLE.map(t=>({t,m:0})),P={},PD="",scen="ko",disp="orig",S={};
@@ -465,7 +467,7 @@ function fillCard(o){
  $("c-ul").innerHTML=priced.length?priced.map(u=>{const p=px(u);return `<tr><td>${esc(tick(u.t))}</td><td>${f4(p)}</td><td>${f4(p*KO/100)}</td><td class="kc">${f4(p*K/100)}</td>${nki?"":`<td>${f4(p*KI/100)}</td>`}</tr>`}).join(""):`<tr><td colspan="5" style="font-weight:400;color:var(--mute)">請在下方輸入連結標的代號</td></tr>`;
  const gD=minD>0?minD:30,cMin=cpn(gD),cMax=cpn(TD);
  $("o1c").textContent=`${mem?"每檔都曾":"所有標的同日"}收在出場價 ${pc(KO)} 以上${minM>0?`，配息至少 ${gD} 天`:""}`;
- $("o1fx").textContent=`保息 ${gD} 天・金額固定`;
+ $("o1fx").textContent=`保息 ${minM>0?+minM.toFixed(2):1} 個月・金額固定`;
  $("o1").innerHTML=dl([["返還本金",N],[`配息 ${gD} 天`,cMin],["合計"+U,N+cMin,1]]);
  $("o2c").textContent=nki?`到期最差標的不低於執行價`:kitype==="AKI"?`期間沒有一檔收盤跌破下限價（或到期高於執行價）`:`到期最差標的不低於下限價`;
  HOLD={N,TD,lo:Math.max(1,minD),cpn,dl,U};
@@ -484,8 +486,11 @@ function fitChips(){
  document.querySelectorAll("#c-chips b").forEach(b=>{b.style.fontSize="";let f=18;const w=b.parentNode.clientWidth-parseFloat(getComputedStyle(b.parentNode).paddingLeft)*2;while(b.scrollWidth>w&&f>11){f-=.5;b.style.fontSize=f+"px"}});
  // 兩格並排的金額列：放不下就縮字
  document.querySelectorAll(".half dl div").forEach(r=>{const dd=r.querySelector("dd"),dt=r.querySelector("dt");dd.style.fontSize=dt.style.fontSize="";
-  let f=parseFloat(getComputedStyle(dd).fontSize),g=parseFloat(getComputedStyle(dt).fontSize);const full=()=>r.classList.contains("sum")?dd.scrollWidth>r.clientWidth:dt.offsetWidth+dd.scrollWidth+10>r.clientWidth;
+  let f=parseFloat(getComputedStyle(dd).fontSize),g=parseFloat(getComputedStyle(dt).fontSize);const sum=r.classList.contains("sum"),shot=document.body.classList.contains("shot");
+  const full=()=>sum?dd.scrollWidth>r.clientWidth:dt.offsetWidth+dd.scrollWidth+10>r.clientWidth; // 截圖模式合計放不下會自動換行
   while(full()&&f>10){f-=.5;dd.style.fontSize=f+"px";if(g>10&&f<g+2){g-=.5;dt.style.fontSize=g+"px"}}});
+ // 截圖模式標題：與右上角切換鈕同一列，換行就縮字
+ const h=$("headline");h.style.fontSize="";if(document.body.classList.contains("shot")){let f=parseFloat(getComputedStyle(h).fontSize);while(h.offsetHeight>f*1.7&&f>18){f-=1;h.style.fontSize=f+"px"}}
  // 標的表：整張表放不下就縮字
  const t=document.querySelector(".ct"),sh=t&&t.parentNode;if(t){t.style.fontSize="";let f=parseFloat(getComputedStyle(t).fontSize);while(t.scrollWidth>sh.clientWidth-parseFloat(getComputedStyle(sh).paddingLeft)*2+1&&f>9){f-=.5;t.style.fontSize=f+"px"}}
 }
@@ -507,9 +512,9 @@ function fitShot(){
  const band=$("band"),cs=getComputedStyle(band),aw=band.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
  const W=Math.min(aw,520);card.style.width=W+"px";
  const vh=(window.visualViewport?visualViewport.height:innerHeight),avail=vh-parseFloat(cs.paddingTop)-(vh<1000?70:24);
- const sc=Math.min(1,avail/card.scrollHeight);
- card.style.width=W/sc+"px";fitChips();
- const sc2=Math.min(1,avail/card.scrollHeight); // 變寬後高度會變，重算一次
+ let sc=1;fitChips();
+ for(let i=0;i<3;i++){sc=Math.min(1,avail/card.scrollHeight);card.style.width=W/sc+"px";fitChips()} // 變寬後高度會變，重算幾次
+ const sc2=Math.min(sc,avail/card.scrollHeight);
  card.style.width=W/sc2+"px";card.style.transform=`scale(${sc2})`;card.style.marginLeft=(aw-W)/2+"px";
 }
 addEventListener("resize",fitShot);
@@ -518,6 +523,7 @@ $("shotbtn").onclick=e=>{e.stopPropagation();document.body.classList.add("shot")
 $("band").addEventListener("click",e=>{
  const ib=e.target.closest(".info");
  if(ib){e.stopPropagation();const o=ib.closest(".out"),on=o.classList.toggle("open");ib.setAttribute("aria-expanded",on);fitShot();return}
+ if(e.target.closest("#cur")){fitShot();return}
  if(document.body.classList.contains("shot")&&$("toast").hidden){document.body.classList.remove("shot");card.style.transform=card.style.width=card.style.marginLeft="";fitChips()}});
 
 function tax(){
