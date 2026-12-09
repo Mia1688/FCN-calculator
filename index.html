@@ -101,14 +101,15 @@ input[readonly]:focus{outline:none}
 #band{--bb:linear-gradient(165deg,#eef2f7 0%,#dde5ef 100%);--bi:#14294a;--ba:#8a6a2f;--bc:#ffffff;--bcb:#cdd7e4;--ok:#1f5fa8;--rk:#b4683a;--okt:#16508f;--rkt:#a8492a;background:var(--bb);color:var(--bi)}
 /* 截圖卡 */
 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--ba);margin-bottom:6px}
-.chips{margin:4px 0 14px}
+.chips{margin:10px 0 14px}
 .chips em{font-style:normal}.chips small{font-size:.8em;font-weight:500;opacity:.75;margin-left:4px}
 /* 條件格子：名稱小字＋數值大字（使用者選 B） */
 .chips.cb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(min-width:900px){.chips.cb{grid-template-columns:repeat(6,minmax(0,1fr))}body.shot .chips.cb{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .chips.cb span{background:var(--bc);border:1px solid var(--bcb);border-radius:10px;padding:7px 10px;white-space:nowrap;box-shadow:0 1px 2px rgba(10,30,60,.06)}
 .chips.cb em{display:block;font-size:12px;font-weight:500;opacity:.7;line-height:1.3}
-.chips.cb b{display:block;font-size:18px;font-weight:800;line-height:1.25;letter-spacing:-.01em}
+.chips.cb b{display:block;font-size:18px;font-weight:800;line-height:1.25;letter-spacing:-.01em;white-space:nowrap}
+.chips.cb span{overflow:hidden}
 .chips.cb small{margin-left:3px}
 .sheet,.out{background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:0 1px 2px rgba(10,30,60,.08),0 6px 18px rgba(10,30,60,.12)}
 .sheet{padding:12px 14px 6px;margin-bottom:12px}
@@ -289,7 +290,7 @@ body.shot .toast{opacity:.9}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap foot" id="foot">
-試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.10.0（2026-12-09）</span>
+試算結果為說明用途，以今日收盤價為期初價，配息依實際天數/365 計算，未計入發行機構信用風險與股票交割費用；實際條件以產品說明書為準。<br><span id="ver">版本 v1.10.1（2026-12-09）</span>
 </div></section>
 
 <div class="toast" id="toast" role="status" hidden></div>
@@ -437,7 +438,8 @@ function fillCard(o){
  const ktxt={AKI:"AKI 每日收盤觀察",EKI:"EKI 到期觀察",NKI:"無 KI"}[kitype];
  $("headline").textContent=$("name").value||"FCN";
  $("c-eye").textContent="FCN 下單前試算・"+new Date().toLocaleDateString("zh-TW");
- $("c-chips").innerHTML=[["本金",`${ccy} ${fmt(N)}`],["年化配息",pc(c*100)],["天期",`${T} 個月`,`${TD} 天`],["保息",`${minM} 個月`],["出場價",pc(KO),mem?"記憶":""],nki?["下限價","無 KI"]:["下限價",pc(KI),kitype]].map(([l,v,x])=>`<span><em>${l}</em><b>${v}${x?`<small>${x}</small>`:""}</b></span>`).join("");
+ $("c-chips").innerHTML=[[`本金（${ccy}）`,fmt(N)],["年化配息",pc(c*100)],["天期",`${T} 個月`,`${TD} 天`],["保息",`${minM} 個月`],["出場價",pc(KO),mem?"記憶":""],nki?["下限價","無 KI"]:["下限價",pc(KI),kitype]].map(([l,v,x])=>`<span><em>${l}</em><b>${v}${x?`<small>${x}</small>`:""}</b></span>`).join("");
+ fitChips();
  $("c-th").innerHTML=`<tr><th>標的</th><th>期初價</th><th>出場價<small>${pc(KO)}</small></th><th>執行價<small>${pc(K)}・接股價</small></th>${nki?"":`<th>下限價<small>${pc(KI)}</small></th>`}</tr>`;
  $("c-ul").innerHTML=priced.length?priced.map(u=>{const p=px(u);return `<tr><td>${esc(tick(u.t))}</td><td>${f4(p)}</td><td>${f4(p*KO/100)}</td><td class="kc">${f4(p*K/100)}</td>${nki?"":`<td>${f4(p*KI/100)}</td>`}</tr>`}).join(""):`<tr><td colspan="5" style="font-weight:400;color:var(--mute)">請在下方輸入連結標的代號</td></tr>`;
  const gD=minD>0?minD:30,cMin=cpn(gD),cMax=cpn(TD);
@@ -453,12 +455,23 @@ function fillCard(o){
  const q=FX[ccy];
  $("c-foot").innerHTML=`${ccy!=="TWD"?`匯率 ${ccy}/TWD ${fmt(fx,ccy==="JPY"?4:3)}（${q&&q.rate?esc(FXSRC):"參考值"}）・`:""}試算僅供參考，未計入發行機構信用風險與交易費用，實際條件以產品說明書為準。`;
 }
+// 條件格子：數值太長就縮字，避免各手機字型寬度不同而超出格子
+function fitChips(){
+ document.querySelectorAll("#c-chips b").forEach(b=>{b.style.fontSize="";let f=18;const w=b.parentNode.clientWidth-parseFloat(getComputedStyle(b.parentNode).paddingLeft)*2;while(b.scrollWidth>w&&f>11){f-=.5;b.style.fontSize=f+"px"}});
+ // 兩格並排的金額列：放不下就縮字
+ document.querySelectorAll(".half dl div").forEach(r=>{const dd=r.querySelector("dd"),dt=r.querySelector("dt");dd.style.fontSize=dt.style.fontSize="";
+  let f=parseFloat(getComputedStyle(dd).fontSize),g=parseFloat(getComputedStyle(dt).fontSize);const full=()=>r.classList.contains("sum")?dd.scrollWidth>r.clientWidth:dt.offsetWidth+dd.scrollWidth+10>r.clientWidth;
+  while(full()&&f>10){f-=.5;dd.style.fontSize=f+"px";if(g>10&&f<g+2){g-=.5;dt.style.fontSize=g+"px"}}});
+ // 標的表：整張表放不下就縮字
+ const t=document.querySelector(".ct"),sh=t&&t.parentNode;if(t){t.style.fontSize="";let f=parseFloat(getComputedStyle(t).fontSize);while(t.scrollWidth>sh.clientWidth-parseFloat(getComputedStyle(sh).paddingLeft)*2+1&&f>9){f-=.5;t.style.fontSize=f+"px"}}
+}
+addEventListener("resize",fitChips);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitChips);
 // ② 拉霸：依持有天數顯示累積配息
 let HOLD=null,holdD=null;
 function updHold(){if(!HOLD)return;const {N,TD,lo,cpn,dl,U}=HOLD,d=holdD,cp=cpn(d),hd=$("hd");
  hd.style.setProperty("--p",(TD>lo?(d-lo)/(TD-lo)*100:100)+"%");
  $("o2t").textContent=d>=TD?"持有到期":`持有 ${d} 天`;
- $("o2").innerHTML=dl([["返還本金",N],[`配息 ${d} 天`,cp],["合計"+U,N+cp,1]]);}
+ $("o2").innerHTML=dl([["返還本金",N],[`配息 ${d} 天`,cp],["合計"+U,N+cp,1]]);fitChips();}
 $("hd").addEventListener("input",e=>{holdD=+e.target.value;updHold()});
 ["pointerdown","click"].forEach(t=>$("hd").addEventListener(t,e=>e.stopPropagation()));
 // 截圖模式：只留藍色卡片，點任一處離開
@@ -471,7 +484,7 @@ function fitShot(){
  const W=Math.min(aw,520);card.style.width=W+"px";
  const vh=(window.visualViewport?visualViewport.height:innerHeight),avail=vh-parseFloat(cs.paddingTop)-(vh<1000?84:24);
  const sc=Math.min(1,avail/card.scrollHeight);
- card.style.width=W/sc+"px";
+ card.style.width=W/sc+"px";fitChips();
  const sc2=Math.min(1,avail/card.scrollHeight); // 變寬後高度會變，重算一次
  card.style.width=W/sc2+"px";card.style.transform=`scale(${sc2})`;card.style.marginLeft=(aw-W)/2+"px";
 }
@@ -481,7 +494,7 @@ $("shotbtn").onclick=e=>{e.stopPropagation();document.body.classList.add("shot")
 $("band").addEventListener("click",e=>{
  const ib=e.target.closest(".info");
  if(ib){e.stopPropagation();const o=ib.closest(".out"),on=o.classList.toggle("open");ib.setAttribute("aria-expanded",on);fitShot();return}
- if(document.body.classList.contains("shot")&&$("toast").hidden){document.body.classList.remove("shot");card.style.transform=card.style.width=card.style.marginLeft=""}});
+ if(document.body.classList.contains("shot")&&$("toast").hidden){document.body.classList.remove("shot");card.style.transform=card.style.width=card.style.marginLeft="";fitChips()}});
 
 function tax(){
  const mode=$("taxmode").value,{N,gross,fx,held,B}=S;

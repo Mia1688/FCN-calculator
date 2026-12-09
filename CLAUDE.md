@@ -25,5 +25,5 @@
 
 ## 工作方式
 - 版號：每次修改都升版，改 `index.html` 頁尾的版號並在 `CHANGELOG.md` 記一筆。
-- 改完用 Playwright 在 390px（手機）與 1280px 寬各看一次，確認沒有 JS 錯誤、文字不重疊。
+- 改完用 Playwright 在 390px（手機）與 1280px 寬各看一次，確認沒有 JS 錯誤、文字不重疊。測試環境連不到 Google Fonts，字型比 iPhone 窄：檢查跑版時要另外注入較寬字型（如 DejaVu Sans）並用大本金（例如 1,250,000、台幣模式）測。截圖卡的條件格子、兩格並排金額、標的表由 `fitChips()` 自動縮字。
 - commit 後 push 到 `main`，Pages 約 1 分鐘自動更新。
